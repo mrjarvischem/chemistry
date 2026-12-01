@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structure Simulator</title>
+<style>
+:root{
+  /* layout: structure tabs, then a particle stage with its controls beside a short notes panel; one column on phones */
+  --cream:#f4ecdb; --paper:#fffaf0; --ink:#2c2017; --brown:#6b4a2f; --soft:#85705a;
+  --rule:#dccdb0; --amber:#d4821a; --blue:#1c6ea4; --red:#b3361d;
+  --body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+.wrap{max-width:1400px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:10px}
+h1{font-size:1.55rem;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:var(--soft);font-size:.95rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{flex:1 1 auto;padding:10px 12px;border:2px solid var(--brown);background:var(--paper);border-radius:10px;font-weight:650;font-size:1.02rem}
+.tabs button[aria-selected="true"]{background:var(--brown);color:#fff8ea}
+.tabs small{display:block;font-weight:500;font-size:.74rem;opacity:.8}
+.main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage,.panel,.compare{background:var(--paper);border:2px solid var(--rule);border-radius:14px;padding:10px 12px;min-width:0}
+.stagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:2px 2px 8px}
+.stagehead h2{margin:0;font-size:1.25rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 12px;border-radius:99px;border:2px solid var(--brown);background:var(--paper);font-weight:650;font-size:.95rem}
+.chip[aria-pressed="true"]{background:var(--brown);color:#fff8ea}
+#cv{display:block;width:100%;aspect-ratio:100/60;border-radius:10px;background:#fffdf6;border:1.5px solid var(--rule)}
+.readout{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 2px 0}
+#state{font-weight:800;font-size:1.25rem;padding:4px 14px;border-radius:10px;color:#fff;background:var(--brown);min-width:8.5em;text-align:center}
+#state.l{background:var(--blue)} #state.g{background:var(--red)} #state.aq{background:#2b8c8c}
+#temp{font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums;min-width:5.2em}
+#lamp{font-weight:750;padding:4px 12px;border-radius:10px;border:2px solid var(--rule)}
+#lamp.on{background:#ffe27a;border-color:#c79a00}
+.tempbox{margin:8px 2px 0;padding:8px 12px 6px;border:2px solid var(--brown);border-radius:10px;background:var(--paper)}
+.tempbox label{font-weight:650;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+.tempbox input{width:100%;accent-color:var(--amber);margin:6px 0 0}
+.ticks{position:relative;height:2.5em;font-size:.82rem;font-weight:650;color:var(--brown);margin:0 9px}
+.ticks span{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap;line-height:1.15}
+.ticks span::before{content:"";display:block;width:2px;height:7px;background:var(--brown);margin:0 auto 1px}
+.ticks span.edgeL{transform:none} .ticks span.edgeL::before{margin-left:0}
+.ticks span.edgeR{transform:translateX(-100%)} .ticks span.edgeR::before{margin-right:0}
+#status{margin:10px 2px 0;min-height:4.4em;font-weight:600;color:var(--brown);max-width:75ch}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center}
+.btn{padding:9px 14px;border-radius:10px;border:2px solid var(--brown);background:var(--paper);font-weight:650}
+.btn[aria-pressed="true"]{background:var(--brown);color:#fff8ea}
+.btn[aria-pressed]::before{content:"○ ";font-weight:400}
+.btn[aria-pressed="true"]::before{content:"● "}
+.slider{display:flex;align-items:center;gap:10px;flex:1 1 240px;padding:6px 12px;border:2px solid var(--brown);border-radius:10px;background:var(--paper);font-weight:650}
+.slider input{flex:1;min-width:80px;accent-color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 2px 2px;font-size:.9rem;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;border:1.5px solid rgba(0,0,0,.45)}
+.ln{width:22px;height:0;border-top:3px solid #5a4332;display:inline-block}
+.ln.dash{border-top:2.5px dashed var(--soft)}
+.ln.es{border-top:2.5px solid var(--amber)}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 6px;border:2px solid var(--rule);background:var(--cream);border-radius:9px;font-weight:650}
+.seg button[aria-selected="true"]{border-color:var(--brown);background:var(--brown);color:#fff8ea}
+.panel h3{margin:0 0 6px;font-size:1.12rem}
+.panel p{margin:0 0 10px;max-width:62ch}
+.pt{border-top:1.5px solid var(--rule);padding:8px 0}
+.pt:first-of-type{border-top:0}
+.pt .k{font-weight:750}
+.pt p{margin:2px 0 0}
+.ref{display:inline-block;font-size:.76rem;font-weight:700;color:var(--brown);border:1.5px solid var(--rule);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.ht{background:var(--cream);border:2px solid var(--rule);border-radius:10px;padding:8px 12px;margin-top:8px}
+.ht b.tag{font-size:.78rem;background:var(--brown);color:#fff8ea;border-radius:5px;padding:1px 6px;margin-right:6px}
+.ht ul{margin:6px 0 0;padding-left:1.1em}
+.compare{margin-top:18px;padding:12px 14px}
+.compare h2{margin:0 0 8px;font-size:1.2rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.95rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1.5px solid var(--rule);vertical-align:top}
+thead th{background:var(--cream);color:var(--brown)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Structure Simulator</h1>
+    <p>GCSE Chemistry · How structure and bonding explain the properties of substances (4.2.2)</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Type of structure" id="tabs"></div>
+
+  <div class="main">
+    <section class="stage" aria-label="Particle simulation">
+      <div class="stagehead"><h2 id="sname"></h2><div class="chips" id="subs"></div></div>
+      <canvas id="cv" role="img" aria-label="Particle model of the substance at the chosen temperature"></canvas>
+      <div class="readout">
+        <span id="state"></span><span id="temp"></span><span id="lamp" hidden></span>
+      </div>
+      <div class="tempbox">
+        <label for="T"><span>Temperature</span><span id="mpbp"></span></label>
+        <input type="range" id="T" step="1">
+        <div class="ticks" id="ticks"></div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="bRoom">Room temperature, 20 °C</button>
+        <button class="btn" id="bForces" aria-pressed="false">Show forces</button>
+        <button class="btn" id="bVolt" aria-pressed="false">Apply a voltage</button>
+        <button class="btn" id="bHeat" aria-pressed="false">Heat one end</button>
+        <label class="slider" id="lPush" for="push">Push the top layers <input type="range" id="push" min="0" max="100" value="0"></label>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="panel" aria-label="Notes">
+      <div class="seg" role="tablist" aria-label="Notes section" id="seg">
+        <button role="tab" data-t="key">Structure and properties</button>
+        <button role="tab" data-t="model">Particle model</button>
+      </div>
+      <div id="pbody"></div>
+    </section>
+  </div>
+
+  <section class="compare">
+    <h2>All five structures side by side</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Structure</th><th>Example</th><th>Particles</th><th>What is overcome on melting</th><th>Melting and boiling points</th><th>Conducts electricity</th><th>Spec</th></tr></thead>
+        <tbody>
+          <tr><th>Giant ionic lattice</th><td>Sodium chloride</td><td>Oppositely charged ions</td><td>Many strong electrostatic forces between ions</td><td>High</td><td>Only when molten or dissolved</td><td>4.2.2.3</td></tr>
+          <tr><th>Small molecules</th><td>Chlorine, bromine, iodine</td><td>Molecules</td><td>Weak intermolecular forces, not covalent bonds</td><td>Low, higher for larger molecules</td><td>No</td><td>4.2.2.4</td></tr>
+          <tr><th>Polymer</th><td>Poly(ethene)</td><td>Very large molecules</td><td>Relatively strong intermolecular forces</td><td>Solid at room temperature</td><td>No</td><td>4.2.2.5</td></tr>
+          <tr><th>Giant covalent</th><td>Silicon dioxide, diamond, graphite</td><td>Atoms</td><td>Many strong covalent bonds</td><td>Very high</td><td>No (graphite is the exception)</td><td>4.2.2.6</td></tr>
+          <tr><th>Giant metallic</th><td>Copper, brass (alloy)</td><td>Positive ions and delocalised electrons</td><td>Strong metallic bonding</td><td>High for most metals</td><td>Yes, solid or liquid</td><td>4.2.2.7, 4.2.2.8</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s), TAU=Math.PI*2, rnd=(a,b)=>a+Math.random()*(b-a);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BX0=8,BX1=92,BY0=4,FLOOR=56;
+const colOf=x=>Math.max(0,Math.min(13,Math.floor((x-19.5)/61*14)));
+
+/* ---------- substances and content ---------- */
+const SUB={
+  nacl:{name:'Sodium chloride, NaCl',mp:801,bp:1413,min:0,max:1800},
+  cl2:{name:'Chlorine, Cl₂',chip:'Chlorine',mp:-101,bp:-34,min:-150,max:250,r:1.45,col:'#c9d86a'},
+  br2:{name:'Bromine, Br₂',chip:'Bromine',mp:-7,bp:59,min:-150,max:250,r:1.7,col:'#c97a4a'},
+  i2:{name:'Iodine, I₂',chip:'Iodine',mp:114,bp:184,min:-150,max:250,r:1.95,col:'#8f6bb0'},
+  poly:{name:'Poly(ethene)',mp:120,bp:Infinity,min:0,max:300,mpNote:'softens and melts at about 120 °C'},
+  sio2:{name:'Silicon dioxide, SiO₂',mp:1710,bp:2230,min:0,max:2800},
+  cu:{name:'Copper',chip:'Pure metal',mp:1085,bp:2562,min:0,max:3000},
+  brass:{name:'Brass (copper and zinc)',chip:'Alloy',mp:930,bp:Infinity,min:0,max:1500,mpNote:'melts over a range, about 900 to 940 °C'}
+};
+const ST={
+ionic:{tab:'Ionic',ref:'4.2.2.3',subs:['nacl'],
+  msg:{s:'Solid. The ions vibrate about fixed positions in a giant ionic lattice. Strong electrostatic forces of attraction act in all directions between oppositely charged ions.',
+       l:'Liquid (molten). A large amount of energy was needed to overcome the many strong bonds, so the melting point is high. The ions are now free to move.',
+       g:'Gas. The forces between the particles have been broken and the particles are far apart. Only a few are shown because a gas takes up far more space.',
+       aq:'Dissolved in water (aq). The lattice has broken up and the ions are free to move through the solution.'},
+  volt:{s:'Lamp off. In the solid, the ions are held in fixed positions and cannot move, so charge cannot flow.',
+        l:'Lamp on. The ions are free to move, so charge can flow. Positive ions move towards the negative electrode and negative ions towards the positive electrode.',
+        aq:'Lamp on. The ions are free to move through the solution, so charge can flow. Positive ions move towards the negative electrode and negative ions towards the positive electrode.',
+        g:'Conductivity is tested on the solid, the liquid and the solution.'},
+  key:[['Structure','A giant ionic lattice: a regular structure with strong electrostatic forces of attraction in all directions between oppositely charged ions.'],
+       ['High melting and boiling points','Large amounts of energy are needed to break the many strong bonds.'],
+       ['Does not conduct when solid','The ions are in fixed positions and cannot move.'],
+       ['Conducts when molten or dissolved in water','The ions are free to move, so charge can flow.']]},
+mol:{tab:'Simple molecular',ref:'4.2.2.4',subs:['cl2','br2','i2'],
+  msg:{s:'Solid. Whole molecules are held in place by weak intermolecular forces. The covalent bond inside each molecule is strong.',
+       l:'Liquid. The weak intermolecular forces have been overcome, which takes little energy. The covalent bonds are not broken: every molecule is still intact.',
+       g:'Gas. The intermolecular forces have been broken and the molecules are far apart. The covalent bonds inside the molecules are still intact. Only a few molecules are shown.'},
+  volt:{s:'Lamp off. The molecules have no overall electric charge, so they cannot carry charge.',l:'Lamp off. The molecules have no overall electric charge, so they cannot carry charge, even though they are free to move.',g:'Lamp off. The molecules have no overall electric charge.'},
+  key:[['Structure','Small molecules. The atoms inside each molecule are joined by strong covalent bonds. Between the molecules there are only weak intermolecular forces.'],
+       ['Low melting and boiling points','It is the weak intermolecular forces that are overcome when the substance melts or boils, not the covalent bonds. This takes little energy, so these substances are usually gases or liquids.'],
+       ['Larger molecules have higher melting and boiling points','Intermolecular forces increase with the size of the molecules. Compare chlorine, bromine and iodine at 20 °C.'],
+       ['Do not conduct electricity','The molecules do not have an overall electric charge.']]},
+poly:{tab:'Polymer',ref:'4.2.2.5',subs:['poly'],
+  msg:{s:'Solid. Each chain is one very large molecule, with its atoms joined by strong covalent bonds. The intermolecular forces between the chains are relatively strong, so the polymer is a solid at room temperature.',
+       l:'Molten. The intermolecular forces between the chains have been overcome, so the chains can slide past each other. The covalent bonds along each chain are not broken.'},
+  volt:{s:'Lamp off. The polymer molecules have no overall charge and there are no delocalised electrons.',l:'Lamp off. The polymer molecules have no overall charge and there are no delocalised electrons.'},
+  key:[['Structure','Very large molecules. The atoms in a polymer molecule are linked to other atoms by strong covalent bonds.'],
+       ['Solid at room temperature','The intermolecular forces between polymer molecules are relatively strong, because the molecules are so large.'],
+       ['Recognising a polymer','Look for long chains of atoms joined by covalent bonds, with the chain carrying on at both ends.'],
+       ['Does not conduct electricity','There are no ions or delocalised electrons that are free to move.']]},
+giant:{tab:'Giant covalent',ref:'4.2.2.6',subs:['sio2'],
+  msg:{s:'Solid. Every atom is linked to other atoms by strong covalent bonds in one giant structure. Bonds at the edge carry on to atoms that are not drawn.',
+       l:'Liquid. A very large amount of energy was needed to overcome the many strong covalent bonds, so the melting point is very high.',
+       g:'Gas. All the covalent bonds have been broken. Only a few particles are shown because a gas takes up far more space.'},
+  volt:{s:'Lamp off. There are no ions and no delocalised electrons that are free to move.',l:'Lamp off. There are no charged particles that are free to carry charge.',g:'Lamp off.'},
+  key:[['Structure','All of the atoms are linked to other atoms by strong covalent bonds. There are no separate molecules.'],
+       ['Very high melting points','The strong covalent bonds must be overcome to melt or boil the substance, which needs a very large amount of energy. These substances are solids.'],
+       ['Examples','Silicon dioxide (silica), diamond and graphite. <a href="carbon-structures.html">Open the carbon structures explorer</a> for diamond and graphite in 3D.'],
+       ['Does not conduct electricity','Silicon dioxide and diamond have no delocalised electrons. Graphite is the exception.']]},
+metal:{tab:'Metallic',ref:'4.2.2.7 and 4.2.2.8',subs:['cu','brass'],
+  msg:{s:'Solid. A giant structure of positive ions in layers, with delocalised electrons moving between them. The strong metallic bonding gives most metals high melting and boiling points.',
+       l:'Liquid. The strong metallic bonding has been overcome enough for the ions to move around. The delocalised electrons are still free to move.',
+       g:'Gas. The metallic bonding has been broken and the atoms are far apart. Only a few are shown.'},
+  volt:{s:'Lamp on. The delocalised electrons carry electrical charge through the metal.',l:'Lamp on. The delocalised electrons still carry charge through the liquid metal.',g:'Conductivity is tested on the solid and the liquid.'},
+  key:[['Structure','A giant structure of atoms arranged in a regular pattern, with strong metallic bonding. Delocalised electrons are free to move through the whole structure.'],
+       ['High melting and boiling points','The metallic bonding is strong, so a lot of energy is needed to overcome it.'],
+       ['Pure metals can be bent and shaped','The atoms are arranged in layers, and the layers can slide over each other. Pure metals are too soft for many uses.'],
+       ['Alloys are harder','An alloy is a mixture of a metal with other elements. The different sized atoms distort the layers, so the layers cannot slide over each other as easily.'],
+       ['Good conductors of electricity','The delocalised electrons carry electrical charge through the metal.'],
+       ['Good conductors of thermal energy','Energy is transferred by the delocalised electrons.']]}
+};
+const ORDER=['ionic','mol','poly','giant','metal'];
+
+/* ---------- state ---------- */
+let key='ionic', sub='nacl', tab='key', U=[], E=[], bonds=[], stubs=[], chains=[], heat=new Array(14).fill(0), stt='s', tsec=0;
+const s={T:20,forces:false,volt:false,aq:false,heatOn:false,push:0};
+const stateOf=()=>s.aq&&key==='ionic'?'aq':s.T<SUB[sub].mp?'s':s.T<SUB[sub].bp?'l':'g';
+
+/* ---------- builders ---------- */
+function unit(x,y,r,o){return Object.assign({hx:x,hy:y,x,y,r,vx:0,vy:0,a:1,tx:rnd(BX0+4,BX1-4),ty:rnd(BY0+6,FLOOR-4),ph:rnd(0,TAU),ang:0,q:0,keep:false},o||{})}
+function prand(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+function build(){
+  U=[];E=[];bonds=[];stubs=[];chains=[];heat.fill(0);
+  if(key==='ionic'){
+    const sp=4.9,C=12,R=6,x0=50-(C-1)*sp/2;
+    for(let j=0;j<R;j++)for(let i=0;i<C;i++){const pos=(i+j)%2===0;
+      U.push(unit(x0+i*sp,FLOOR-2.9-(R-1-j)*sp,pos?1.85:2.7,{q:pos?1:-1,col:pos?'#b59ad6':'#8cc084'}))}
+  }else if(key==='mol'){
+    const d=SUB[sub],r=d.r,sx=r*4.7,sy=r*3.5,C=8,R=4,x0=50-(C-1)*sx/2;
+    for(let j=0;j<R;j++)for(let i=0;i<C;i++)U.push(unit(x0+i*sx,FLOOR-r*1.9-(R-1-j)*sy,r*1.72,{ar:r,ang:(i+j)%2?.55:-.55,hang:(i+j)%2?.55:-.55,col:d.col,w:rnd(-1,1)}));
+  }else if(key==='giant'){
+    const sp=8.6,C=7,R=4,x0=50-(C-1)*sp/2,y0=FLOOR-5.2-(R-1)*sp, id=(i,j)=>j*C+i;
+    for(let j=0;j<R;j++)for(let i=0;i<C;i++)U.push(unit(x0+i*sp,y0+j*sp,1.75,{col:'#b9a88c',el:'Si'}));
+    for(let j=0;j<R;j++)for(let i=0;i<C;i++){
+      if(i<C-1){U.push(unit(x0+(i+.5)*sp,y0+j*sp,1.3,{col:'#d9634f',el:'O'}));bonds.push([id(i,j),U.length-1],[id(i+1,j),U.length-1])}
+      if(j<R-1){U.push(unit(x0+i*sp,y0+(j+.5)*sp,1.3,{col:'#d9634f',el:'O'}));bonds.push([id(i,j),U.length-1],[id(i,j+1),U.length-1])}
+      if(i===0)stubs.push([id(i,j),-1,0]); if(i===C-1)stubs.push([id(i,j),1,0]);
+      if(j===0)stubs.push([id(i,j),0,-1]); if(j===R-1)stubs.push([id(i,j),0,1]);
+    }
+  }else if(key==='metal'){
+    const sp=4.9,C=12,R=6,rh=sp*.866,x0=50-(C-.5)*sp/2;
+    for(let j=0;j<R;j++)for(let i=0;i<C;i++){
+      const big=sub==='brass'&&prand(j*C+i+3)<.16&&i>0&&i<C-1;
+      U.push(unit(x0+i*sp+(j%2?sp/2:0),FLOOR-2.5-(R-1-j)*rh,big?2.95:2.3,{q:1,row:j,big,col:big?'#9fb2bf':'#d68a52'}));
+    }
+    if(sub==='brass'){ // larger atoms push their neighbours out of line
+      for(const a of U){let dx=0,dy=0;for(const b of U){if(!b.big||a===b)continue;const ex=a.hx-b.hx,ey=a.hy-b.hy,d=Math.hypot(ex,ey);if(d<sp*1.7){const p=.85*(1-d/(sp*1.7))+.25;dx+=ex/d*p;dy+=ey/d*p}}
+        a.ox=dx;a.oy=dy} for(const a of U){a.hx+=a.ox;a.hy+=a.oy;a.x=a.hx;a.y=a.hy}
+    }
+    for(let i=0;i<46;i++)E.push({x:rnd(30,70),y:rnd(35,54),h:0});
+  }else{
+    for(let c=0;c<7;c++)chains.push({y:FLOOR-3.5-c*4.7,ph:c*1.9,off:0,k:c%2?1:-1});
+  }
+  U.forEach((u,i)=>u.keep=i%4===0);
+}
+function homePos(u){ // home position, including layer sliding in a metal
+  if(key!=='metal'||!s.push||u.row>2)return [u.hx,u.hy];
+  if(sub==='brass')return [u.hx+s.push*.55+Math.sin(tsec*30+u.ph)*.12*s.push,u.hy];
+  return [u.hx+s.push*4.9*2*(u.row===2?.5:1),u.hy];
+}
+
+/* ---------- simulation step ---------- */
+function step(dt){
+  const f=dt*60, d=SUB[sub], st=stateOf(); stt=st; tsec+=dt;
+  const amp=reduce?0:1;
+  if(key==='poly'){for(const c of chains){if(st==='l'){c.ph+=dt*1.2*c.k*amp;c.off=Math.sin(tsec*.5+c.y)*4*amp}else c.off+=(0-c.off)*.05*f}return}
+  const frS=Math.max(0,Math.min(1,(s.T-d.min)/(d.mp-d.min))), frL=Math.max(0,Math.min(1,(s.T-d.mp)/((isFinite(d.bp)?d.bp:d.max)-d.mp)));
+  const bins=new Array(14).fill(0); for(const u of U)bins[Math.max(0,Math.min(13,Math.floor((u.x-BX0)/6)))]+=u.r*u.r/5;
+  for(const u of U){
+    const want=(st==='g'&&!u.keep)?0:1; u.a+=(want-u.a)*Math.min(1,.06*f);
+    if(st==='s'){
+      const [hx,hy]=homePos(u), col=colOf(u.hx);
+      const A=(.1+.42*frS+(key==='metal'?heat[col]*.5:0))*amp, t=tsec*(9+u.ph);
+      const gx=hx+Math.sin(t+u.ph*7)*A, gy=hy+Math.cos(t*1.13+u.ph*3)*A, k=Math.min(1,.12*f);
+      u.x+=(gx-u.x)*k;u.y+=(gy-u.y)*k; if(u.ar)u.ang+=(u.hang-u.ang)*k; u.vx=u.vy=0;
+    }else if(st==='l'||st==='aq'){
+      const bi=Math.max(0,Math.min(13,Math.floor((u.x-BX0)/6))), lev=st==='l'?((bi>0?bins[bi-1]:bins[bi]+2)-(bi<13?bins[bi+1]:bins[bi]+2))*.035*f:0;
+      const kick=(.22+.2*frL)*f*amp; let tx=u.tx;
+      if(s.volt&&key==='ionic')tx=u.q>0?BX0+3+(u.tx-BX0)*.5:BX1-3-(BX1-u.tx)*.5;
+      u.x+=rnd(-1,1)*kick+(tx-u.x)*.012*f+lev;
+      if(st==='aq')u.y+=rnd(-1,1)*kick+(u.ty-u.y)*.006*f; else u.y+=rnd(-1,1)*kick+.16*f;
+      if(u.ar)u.ang+=u.w*.03*f*amp; u.vx=u.vy=0;
+    }else{
+      if(!u.vx&&!u.vy){const an=rnd(0,TAU),sp=rnd(.35,.6);u.vx=Math.cos(an)*sp;u.vy=Math.sin(an)*sp-.2}
+      const sp=(1+.6*frL)*f*(reduce?.3:1); u.x+=u.vx*sp;u.y+=u.vy*sp; if(u.ar)u.ang+=u.w*.08*f;
+      if(u.x<BX0+u.r){u.x=BX0+u.r;u.vx=Math.abs(u.vx)} if(u.x>BX1-u.r){u.x=BX1-u.r;u.vx=-Math.abs(u.vx)}
+      if(u.y<BY0+u.r){u.y=BY0+u.r;u.vy=Math.abs(u.vy)} if(u.y>FLOOR-u.r){u.y=FLOOR-u.r;u.vy=-Math.abs(u.vy)}
+    }
+  }
+  if(st==='l'||st==='aq'){
+    for(let it=0;it<4;it++)for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){
+      const a=U[i],b=U[j],dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r+(st==='aq'?1.2:.15); if(Math.abs(dx)>m||Math.abs(dy)>m)continue;
+      const dd=Math.hypot(dx,dy)||.01; if(dd<m){const p=(m-dd)/2/dd;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}
+    }
+    for(const u of U){u.x=Math.max(BX0+u.r,Math.min(BX1-u.r,u.x));u.y=Math.max(BY0+u.r,Math.min(FLOOR-u.r,u.y))}
+  }
+  if(key==='metal'){
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(const u of U){x0=Math.min(x0,u.x-u.r);x1=Math.max(x1,u.x+u.r);y0=Math.min(y0,u.y-u.r);y1=Math.max(y1,u.y+u.r)}
+    const hot=s.heatOn&&st==='s';
+    if(hot)heat[0]=heat[1]=1; for(let i=0;i<14;i++){if(!hot)heat[i]*=Math.pow(.985,f)}
+    for(const e of E){
+      const v=(.75+e.h*.9)*f*(reduce&&!s.volt?0:1); e.x+=rnd(-1,1)*v+(s.volt&&st!=='g'?.45*f:0); e.y+=rnd(-1,1)*v;
+      if(e.x>x1)e.x=s.volt?x0:x1; if(e.x<x0)e.x=x0; e.y=Math.max(y0,Math.min(y1,e.y));
+      const c=colOf(e.x);
+      const de=(heat[c]-e.h)*Math.min(1,.12*f); e.h+=de; if(!(hot&&c<2))heat[c]=Math.max(0,Math.min(1,heat[c]-de*.22));
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d'); let SC=1;
+function resize(){const w=cv.clientWidth,dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(w*dpr);cv.height=Math.round(w*.6*dpr);SC=cv.width/100}
+function ball(x,y,r,col,a,label,lc){
+  ctx.globalAlpha=a;ctx.fillStyle=col;ctx.strokeStyle='rgba(44,32,23,.75)';ctx.lineWidth=.22;
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
+  if(label){ctx.fillStyle=lc||'#2c2017';ctx.font='700 '+(r*1.25)+'px "Segoe UI",system-ui,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y+r*.06)}
+}
+function mix(a,b,t){const p=x=>[parseInt(x.slice(1,3),16),parseInt(x.slice(3,5),16),parseInt(x.slice(5,7),16)],A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join()+')'}
+function draw(){
+  ctx.setTransform(SC,0,0,SC,0,0);ctx.clearRect(0,0,100,60);ctx.globalAlpha=1;ctx.setLineDash([]);
+  const st=stt;
+  if(st==='aq'){ctx.fillStyle='#d9eef5';ctx.fillRect(BX0,BY0+5,BX1-BX0,FLOOR-BY0-5);ctx.fillStyle='#2b8c8c';ctx.font='600 2.2px "Segoe UI",system-ui,Arial,sans-serif';ctx.textAlign='left';ctx.fillText('water',BX0+1.5,BY0+8.2)}
+  ctx.strokeStyle='#6b4a2f';ctx.lineWidth=.5;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(BX0,BY0);ctx.lineTo(BX0,FLOOR);ctx.lineTo(BX1,FLOOR);ctx.lineTo(BX1,BY0);ctx.stroke();
+  if(s.volt){ // electrodes and wire
+    ctx.fillStyle='#4a4a4a';ctx.fillRect(BX0+.4,BY0-2,2,FLOOR-BY0+1.6);ctx.fillRect(BX1-2.4,BY0-2,2,FLOOR-BY0+1.6);
+    ctx.font='800 3.4px "Segoe UI",system-ui,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='#1c6ea4';ctx.fillText('−',4,8);ctx.fillStyle='#b3361d';ctx.fillText('+',96,8);
+  }
+  if(key==='metal'&&s.heatOn&&st==='s'){ctx.fillStyle='#e2572b';ctx.globalAlpha=.85;ctx.fillRect(15.2,FLOOR-25,2.6,25);ctx.globalAlpha=1;ctx.fillStyle='#b3361d';ctx.font='700 2.2px "Segoe UI",system-ui,Arial,sans-serif';ctx.textAlign='left';ctx.fillText('heat',13.6,FLOOR-27)}
+  if(key==='poly'){
+    ctx.save();ctx.beginPath();ctx.rect(BX0+.3,BY0,BX1-BX0-.6,FLOOR-BY0-.3);ctx.clip();
+    const pts=chains.map(c=>{const a=[];for(let i=-2;i<24;i++)a.push([4+i*4.3+c.off,c.y+1.25*Math.sin(i*.85+c.ph)+(st==='s'?Math.sin(tsec*14+i+c.y)*.12*(reduce?0:1):0)]);return a});
+    if(s.forces){ctx.strokeStyle='#85705a';ctx.lineWidth=.3;ctx.setLineDash([.8,.8]);ctx.globalAlpha=st==='s'?.9:.3;
+      for(let c=0;c<pts.length-1;c++)for(let i=1;i<pts[c].length;i+=3){ctx.beginPath();ctx.moveTo(pts[c][i][0],pts[c][i][1]);ctx.lineTo(pts[c+1][i][0],pts[c+1][i][1]);ctx.stroke()}
+      ctx.setLineDash([]);ctx.globalAlpha=1}
+    for(const a of pts){ctx.strokeStyle='#5a4332';ctx.lineWidth=.55;ctx.beginPath();a.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();for(const p of a)ball(p[0],p[1],1.15,'#4a3a2e',1)}
+    ctx.restore();return;
+  }
+  if(s.forces&&(st==='s'||st==='l')&&(key==='ionic'||key==='mol')){
+    const thr=key==='ionic'?5.4:SUB[sub].r*(st==='s'?5:4.6);
+    if(key==='ionic'){ctx.strokeStyle='#d4821a';ctx.lineWidth=.35}else{ctx.strokeStyle='#85705a';ctx.lineWidth=.3;ctx.setLineDash([.7,.7])}
+    for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const a=U[i],b=U[j];if(key==='ionic'&&a.q===b.q)continue;
+      const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>thr||Math.abs(dy)>thr||dx*dx+dy*dy>thr*thr)continue;
+      ctx.globalAlpha=.85;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+    ctx.setLineDash([]);ctx.globalAlpha=1;
+  }
+  if(key==='giant'&&st==='s'){ctx.strokeStyle='#5a4332';ctx.lineWidth=.55;ctx.lineCap='round';
+    for(const [a,b] of bonds){ctx.beginPath();ctx.moveTo(U[a].x,U[a].y);ctx.lineTo(U[b].x,U[b].y);ctx.stroke()}
+    ctx.globalAlpha=.55;for(const [a,dx,dy] of stubs){ctx.beginPath();ctx.moveTo(U[a].x,U[a].y);ctx.lineTo(U[a].x+dx*3.6,U[a].y+dy*3.6);ctx.stroke()}ctx.globalAlpha=1}
+  for(const u of U){
+    if(u.a<.02)continue;
+    if(u.ar){const c=Math.cos(u.ang)*u.ar*.8,sn=Math.sin(u.ang)*u.ar*.8;
+      ctx.globalAlpha=u.a;ctx.strokeStyle='#5a4332';ctx.lineWidth=.5;ctx.beginPath();ctx.moveTo(u.x-c,u.y-sn);ctx.lineTo(u.x+c,u.y+sn);ctx.stroke();
+      ball(u.x-c,u.y-sn,u.ar,u.col,u.a);ball(u.x+c,u.y+sn,u.ar,u.col,u.a)}
+    else if(key==='metal'){const c=colOf(u.hx);ball(u.x,u.y,u.r,st==='s'&&heat[c]>.02?mix(u.big?'#9fb2bf':'#d68a52','#e2452b',heat[c]*.8):u.col,u.a,st==='g'?'':'+')}
+    else ball(u.x,u.y,u.r,u.col,u.a,u.q>0?'+':u.q<0?'−':'');
+  }
+  if(key==='metal'&&st!=='g')for(const e of E)ball(e.x,e.y,.62,e.h>.05?mix('#1c6ea4','#f08a1c',Math.min(1,e.h*1.3)):'#1c6ea4',1);
+  ctx.globalAlpha=1;
+}
+
+/* ---------- UI ---------- */
+function status(){
+  const S=ST[key],st=stateOf(); let m=S.msg[st]||'';
+  if(key==='metal'&&st==='s'&&s.push>.03)m=sub==='brass'?'Alloy. The different sized atoms distort the layers, so the layers cannot slide over each other as easily. This makes the alloy harder than the pure metal.':'Pure metal. The layers of atoms slide over each other, so the metal can be bent and shaped. The metallic bonding is not broken.';
+  else if(key==='metal'&&s.heatOn&&st==='s')m='Thermal conduction. Energy is transferred through the metal by the delocalised electrons (orange electrons carry more energy).';
+  else if(key==='metal'&&sub==='brass'&&st==='s'&&!s.volt)m='Solid alloy. Atoms of a second element (grey) are a different size, so they distort the regular layers. Push the top layers and compare with the pure metal.';
+  if(s.volt)m=S.volt[st]||m;
+  $('#status').textContent=m;
+  const lamp=$('#lamp'); lamp.hidden=!s.volt;
+  if(s.volt){const on=(key==='ionic'&&(st==='l'||st==='aq'))||(key==='metal'&&st!=='g');lamp.className=on?'on':'';lamp.textContent=on?'Lamp on: conducts':'Lamp off: does not conduct'}
+  const names={s:'Solid (s)',l:'Liquid (l)',g:'Gas (g)',aq:'Solution (aq)'}, se=$('#state');
+  se.textContent=names[st];se.className=st==='s'?'':st; $('#temp').textContent=(st==='aq'?20:Math.round(s.T))+' °C';
+}
+function panel(){
+  let h=''; const S=ST[key];
+  if(tab==='key'){
+    h+='<h3>'+S.tab+' <span class="ref">Spec '+S.ref+'</span></h3>'+S.key.map(k=>'<div class="pt"><div class="k">'+k[0]+'</div><p>'+k[1]+'</p></div>').join('');
+  }else{
+    h+='<h3>The particle model <span class="ref">Spec 4.2.2.1 and 4.2.2.2</span></h3>'+
+    '<div class="pt"><div class="k">Three states of matter</div><p>Solid, liquid and gas. Melting and freezing take place at the melting point. Boiling and condensing take place at the boiling point.</p></div>'+
+    '<div class="pt"><div class="k">Predicting the state</div><p>Below the melting point the substance is a solid. Between the melting point and the boiling point it is a liquid. Above the boiling point it is a gas. Use the temperature slider to test this.</p></div>'+
+    '<div class="pt"><div class="k">Energy needed to change state</div><p>This depends on the strength of the forces between the particles. The stronger the forces, the higher the melting point and boiling point. The nature of the particles depends on the type of bonding and the structure.</p></div>'+
+    '<div class="pt"><div class="k">State symbols</div><p>(s) solid, (l) liquid, (g) gas and (aq) aqueous solution.</p></div>'+
+    '<div class="pt"><div class="k">Bulk properties</div><p>A single atom does not have a melting point, hardness or conductivity. These properties belong to huge numbers of particles together.</p></div>'+
+    '<div class="ht"><b class="tag">HT only</b><b>Limitations of the simple model</b><ul><li>The model shows no forces between the particles.</li><li>All particles are shown as spheres.</li><li>The spheres are solid and inelastic.</li></ul></div>';
+  }
+  $('#pbody').innerHTML=h;
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+}
+function ui(){
+  const S=ST[key],d=SUB[sub];
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===key));
+  $('#sname').textContent=d.name;
+  let ch='';
+  if(S.subs.length>1)ch+=S.subs.map(k=>'<button class="chip" data-s="'+k+'" aria-pressed="'+(k===sub)+'">'+SUB[k].chip+'</button>').join('');
+  if(key==='ionic')ch+='<button class="chip" id="bAq" aria-pressed="'+s.aq+'">Dissolve in water</button>';
+  $('#subs').innerHTML=ch;
+  document.querySelectorAll('#subs [data-s]').forEach(b=>b.onclick=()=>{const T=s.T;sub=b.dataset.s;s.push=0;$('#push').value=0;build();s.T=Math.max(SUB[sub].min,Math.min(SUB[sub].max,T));ui()});
+  const ba=$('#bAq'); if(ba)ba.onclick=()=>{s.aq=!s.aq;if(s.aq)s.T=20;ui()};
+  const T=$('#T'); T.min=d.min;T.max=d.max;T.value=s.T;T.disabled=s.aq&&key==='ionic';
+  const pc=v=>(v-d.min)/(d.max-d.min)*100, cls=p=>p<12?' class="edgeL"':p>88?' class="edgeR"':'';
+  let tk='<span style="left:'+pc(d.mp)+'%"'+cls(pc(d.mp))+'>melts<br>'+(d.mpNote?'about '+d.mp:d.mp)+' °C</span>';
+  if(isFinite(d.bp))tk+='<span style="left:'+pc(d.bp)+'%"'+cls(pc(d.bp))+'>boils<br>'+d.bp+' °C</span>';
+  $('#ticks').innerHTML=tk;
+  $('#mpbp').textContent=d.mpNote?d.mpNote.charAt(0).toUpperCase()+d.mpNote.slice(1):'Melting point '+d.mp+' °C, boiling point '+d.bp+' °C';
+  $('#bForces').hidden=!(key==='ionic'||key==='mol'||key==='poly'); $('#bForces').setAttribute('aria-pressed',s.forces);
+  $('#bVolt').setAttribute('aria-pressed',s.volt);
+  $('#bHeat').hidden=key!=='metal'; $('#bHeat').setAttribute('aria-pressed',s.heatOn);
+  $('#lPush').hidden=key!=='metal';
+  const L=(c,t,sm)=>'<span><i class="dot" style="background:'+c+(sm?';width:9px;height:9px':'')+'"></i>'+t+'</span>';
+  let lg='';
+  if(key==='ionic')lg=L('#b59ad6','sodium ion, Na⁺')+L('#8cc084','chloride ion, Cl⁻')+'<span><i class="ln es"></i>strong electrostatic forces</span>';
+  if(key==='mol')lg=L(d.col,'atom, in a molecule of two')+'<span><i class="ln"></i>covalent bond</span><span><i class="ln dash"></i>weak intermolecular forces</span>';
+  if(key==='poly')lg=L('#4a3a2e','atom in the chain')+'<span><i class="ln"></i>covalent bond</span><span><i class="ln dash"></i>intermolecular forces between chains</span>';
+  if(key==='giant')lg=L('#b9a88c','silicon atom')+L('#d9634f','oxygen atom')+'<span><i class="ln"></i>covalent bond</span>';
+  if(key==='metal')lg=L('#d68a52','positive metal ion')+(sub==='brass'?L('#9fb2bf','ion of the second element'):'')+L('#1c6ea4','delocalised electron',1);
+  $('#legend').innerHTML=lg;
+  status();panel();
+}
+function select(k){key=k;sub=ST[k].subs[0];s.T=20;s.aq=false;s.volt=false;s.heatOn=false;s.push=0;s.forces=false;$('#push').value=0;build();ui()}
+ORDER.forEach(k=>{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.k=k;b.innerHTML=ST[k].tab+'<small>'+ST[k].ref+'</small>';b.onclick=()=>select(k);$('#tabs').appendChild(b)});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;panel()});
+$('#T').oninput=e=>{s.T=+e.target.value;status()};
+$('#bRoom').onclick=()=>{s.T=Math.max(SUB[sub].min,20);$('#T').value=s.T;status()};
+$('#bForces').onclick=()=>{s.forces=!s.forces;ui()};
+$('#bVolt').onclick=()=>{s.volt=!s.volt;ui()};
+$('#bHeat').onclick=()=>{s.heatOn=!s.heatOn;ui()};
+$('#push').oninput=e=>{s.push=e.target.value/100;status()};
+
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();requestAnimationFrame(frame)}
+new ResizeObserver(resize).observe(cv);resize();select('ionic');requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
