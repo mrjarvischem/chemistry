@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carbon Structures Explorer</title>
+<style>
+:root{
+  /* layout: structure tabs on top, 3D model stage beside a notes panel; stacks to one column on phones */
+  --cream:#f4ecdb; --paper:#fffaf0; --ink:#2c2017; --brown:#6b4a2f; --soft:#85705a;
+  --rule:#dccdb0; --amber:#d4821a; --blue:#1c6ea4; --green:#3a8757;
+  --body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
+.wrap{max-width:1400px;margin:0 auto;padding:14px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;margin-bottom:10px}
+h1{font-size:1.55rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+header p{margin:0;color:var(--soft);font-size:.95rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tabs button{flex:1 1 auto;padding:10px 14px;border:2px solid var(--brown);background:var(--paper);border-radius:10px;font-weight:650;font-size:1.02rem}
+.tabs button[aria-selected="true"]{background:var(--brown);color:#fff8ea}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--paper);border:2px solid var(--rule);border-radius:14px;padding:10px;min-width:0}
+.stagehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:2px 4px 8px}
+.stagehead h2{margin:0;font-size:1.25rem}
+.tag{font-size:.82rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--cream);border:1.5px solid var(--brown);color:var(--brown)}
+.cvbox{position:relative}
+#cv{display:block;width:100%;height:clamp(320px,56vh,640px);border-radius:10px;background:#fffdf6;border:1.5px solid var(--rule);touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+.zoomer{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoomer button{width:44px;height:44px;border-radius:10px;border:2px solid var(--brown);background:var(--paper);font-size:1.4rem;font-weight:700;line-height:1}
+#status{margin:8px 4px 0;min-height:3em;font-weight:600;color:var(--brown)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.btn{padding:9px 14px;border-radius:10px;border:2px solid var(--brown);background:var(--paper);font-weight:650}
+.btn.primary{background:var(--amber);border-color:#a8630c;color:#221503}
+.btn[aria-pressed="true"]{background:var(--brown);color:#fff8ea}
+.btn[aria-pressed]::before{content:"○ ";font-weight:400}
+.btn[aria-pressed="true"]::before{content:"● "}
+.slider{display:flex;align-items:center;gap:10px;flex:1 1 240px;padding:6px 12px;border:2px solid var(--brown);border-radius:10px;background:var(--paper);font-weight:650}
+.slider input{flex:1;min-width:80px;accent-color:var(--amber)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 4px 2px;font-size:.9rem;color:var(--soft)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block}
+.ln{width:22px;height:0;border-top:4px solid #5a4332;display:inline-block}
+.ln.stub{width:12px;opacity:.55}
+.ln.dash{border-top:3px dashed var(--soft)}
+.panel{background:var(--paper);border:2px solid var(--rule);border-radius:14px;padding:12px 14px;min-width:0}
+.seg{display:flex;gap:6px;margin-bottom:12px}
+.seg button{flex:1;padding:8px 6px;border:2px solid var(--rule);background:var(--cream);border-radius:9px;font-weight:650}
+.seg button[aria-selected="true"]{border-color:var(--brown);background:var(--brown);color:#fff8ea}
+.panel h3{margin:0 0 6px;font-size:1.12rem}
+.panel p{margin:0 0 10px;max-width:62ch}
+.panel ul{margin:0 0 10px;padding-left:1.15em;max-width:62ch}
+.panel li{margin-bottom:6px}
+.tally{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;background:var(--cream);border:2px solid var(--rule);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.tally.live{border-color:var(--amber)}
+.tally .big{font-size:2.3rem;font-weight:800;line-height:1;color:var(--brown);font-variant-numeric:tabular-nums}
+.tally .lab{font-weight:650}
+.edots{display:flex;gap:6px;align-items:center}
+.edots i{width:16px;height:16px;border-radius:50%;background:var(--amber);display:inline-block}
+.edots i.free{background:var(--blue)}
+.prop{border-top:1.5px solid var(--rule);padding:9px 0}
+.prop:first-of-type{border-top:0}
+.prop .k{font-size:.82rem;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.prop .v{font-weight:750;font-size:1.08rem}
+.prop .w{margin:2px 0 0;max-width:62ch}
+.use{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;border-top:1.5px solid var(--rule);padding:9px 0}
+.use:first-of-type{border-top:0}
+.use b{grid-column:1/-1}
+.use .because{grid-column:1/-1;margin:0}
+.animbox{margin-top:10px;border:2px solid var(--rule);border-radius:12px;overflow:hidden;background:#fffdf6}
+#anim{display:block;width:100%;aspect-ratio:360/200}
+.animbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 10px;border-top:1.5px solid var(--rule)}
+.animbar p{margin:0;flex:1 1 200px;font-size:.93rem}
+.compare{margin-top:18px;background:var(--paper);border:2px solid var(--rule);border-radius:14px;padding:12px 14px}
+.compare h2{margin:0 0 8px;font-size:1.2rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.95rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1.5px solid var(--rule);vertical-align:top}
+thead th{background:var(--cream);color:var(--brown)}
+tbody th{font-weight:750}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Carbon Structures Explorer</h1>
+    <p>GCSE Chemistry · Bonding, structure and the properties of matter</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Carbon structure" id="tabs"></div>
+
+  <div class="main">
+    <section class="stage" aria-label="3D model">
+      <div class="stagehead"><h2 id="sname"></h2><span class="tag" id="stag"></span></div>
+      <div class="cvbox">
+        <canvas id="cv" tabindex="0" aria-label="3D model. Drag to rotate, tap an atom to zoom in. Arrow keys rotate."></canvas>
+        <div class="zoomer">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+        </div>
+      </div>
+      <p id="status" aria-live="polite"></p>
+      <div class="controls">
+        <button class="btn primary" id="bFocus">Zoom to one atom</button>
+        <button class="btn" id="bSpin" aria-pressed="false">Spin</button>
+        <button class="btn" id="bElec" aria-pressed="true">Delocalised electrons</button>
+        <button class="btn" id="bVolt" aria-pressed="false">Apply a voltage</button>
+        <button class="btn" id="bWeak" aria-pressed="true">Weak forces</button>
+        <button class="btn" id="bMulti" aria-pressed="false">Show 3 molecules</button>
+        <button class="btn" id="bDrug" aria-pressed="false">Drug molecule inside</button>
+        <label class="slider" id="lSlide" for="slide">Push the top layer <input type="range" id="slide" min="0" max="100" value="0"></label>
+      </div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="panel" aria-label="Notes">
+      <div class="seg" role="tablist" aria-label="Notes section" id="seg">
+        <button role="tab" data-t="bond">Bonding</button>
+        <button role="tab" data-t="prop">Properties</button>
+        <button role="tab" data-t="use">Uses</button>
+      </div>
+      <div id="pbody"></div>
+    </section>
+  </div>
+
+  <section class="compare">
+    <h2>All five side by side</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Structure</th><th>Type</th><th>Covalent bonds per atom</th><th>Delocalised electrons</th><th>Conducts electricity</th><th>Hardness</th><th>Melting point</th></tr></thead>
+        <tbody>
+          <tr><th>Diamond</th><td>Giant covalent</td><td>4</td><td>None</td><td>No</td><td>Very hard</td><td>Very high</td></tr>
+          <tr><th>Graphite</th><td>Giant covalent, in layers</td><td>3</td><td>1 per atom</td><td>Yes</td><td>Soft and slippery</td><td>Very high</td></tr>
+          <tr><th>Graphene</th><td>One layer of graphite</td><td>3</td><td>1 per atom</td><td>Yes</td><td>Very strong</td><td>Very high</td></tr>
+          <tr><th>Carbon nanotubes</th><td>Cylindrical fullerene</td><td>3</td><td>1 per atom</td><td>Yes</td><td>High tensile strength</td><td>Very high</td></tr>
+          <tr><th>Buckminsterfullerene, C<sub>60</sub></th><td>Simple molecular</td><td>3</td><td>1 per atom, kept within each molecule</td><td>Poorly</td><td>Soft</td><td>Much lower</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s);
+const SQ3=Math.sqrt(3), W3=SQ3, TAU=Math.PI*2;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- content ---------- */
+const DATA={
+diamond:{
+  name:'Diamond', tab:'Diamond', tag:'Giant covalent structure', bonds:4, deloc:false,
+  bondText:['Each carbon atom forms <b>4 strong covalent bonds</b> to 4 other carbon atoms.','The atoms are arranged in a tetrahedral pattern that repeats in every direction, making a giant covalent structure.','All 4 outer electrons of every atom are used in bonding. There are <b>no delocalised electrons</b>.'],
+  props:[
+    ['Hardness','Very hard','Every atom is held in place by 4 strong covalent bonds in a rigid giant structure.'],
+    ['Melting point','Very high (over 3500 °C)','Many strong covalent bonds must be broken, which needs a very large amount of energy.'],
+    ['Electrical conductivity','Does not conduct','There are no delocalised electrons and no ions that are free to move and carry charge.']],
+  uses:[
+    ['Cutting tools and drill bits','Diamond is very hard, so it cuts through rock, metal and glass without wearing away.'],
+    ['Glass cutters and saw blades','Small industrial diamonds on the edge keep the blade sharp for longer.'],
+    ['Jewellery','Diamond is hard-wearing and sparkles when cut.']],
+  animCap:'A diamond-tipped drill bit. The diamond is harder than the rock, so the rock wears away and the bit does not.',
+  volt:'No current flows. Every outer electron is held in a covalent bond, so there are no delocalised electrons to carry charge.'
+},
+graphite:{
+  name:'Graphite', tab:'Graphite', tag:'Giant covalent structure', bonds:3, deloc:true,
+  bondText:['Each carbon atom forms <b>3 strong covalent bonds</b> to 3 other carbon atoms.','The atoms make <b>layers of hexagonal rings</b>. There are <b>no covalent bonds between the layers</b>, only weak forces.','Only 3 of the 4 outer electrons are used in bonding. <b>One electron from each atom is delocalised</b> and free to move through the structure.'],
+  props:[
+    ['Hardness','Soft and slippery','The layers are held together by weak forces only, so the layers can slide over each other.'],
+    ['Melting point','Very high (over 3500 °C)','Many strong covalent bonds within the layers must be broken, which needs a very large amount of energy.'],
+    ['Electrical conductivity','Conducts electricity','Each atom has one delocalised electron. These electrons move through the structure and carry charge.'],
+    ['Thermal conductivity','Conducts thermal energy','The delocalised electrons also transfer energy through the structure.']],
+  uses:[
+    ['Pencil "lead"','The layers slide off easily and are left behind on the paper.'],
+    ['Electrodes for electrolysis','Graphite conducts electricity and has a very high melting point.'],
+    ['Lubricant','The layers slide over each other, so moving parts rub less. It still works at high temperatures.']],
+  animCap:'Writing with a pencil. Layers of graphite slide off the tip and stay on the paper.',
+  volt:'Current flows. The delocalised electrons move through the structure, carrying charge towards the positive terminal.'
+},
+graphene:{
+  name:'Graphene', tab:'Graphene', tag:'A single layer of graphite', bonds:3, deloc:true,
+  bondText:['Graphene is <b>one layer of graphite</b>, just one atom thick.','Each carbon atom forms <b>3 strong covalent bonds</b>, making a sheet of hexagonal rings.','<b>One electron from each atom is delocalised</b> and free to move across the sheet.'],
+  props:[
+    ['Strength','Very strong','The atoms in the sheet are joined by strong covalent bonds.'],
+    ['Electrical conductivity','Conducts electricity very well','Each atom has one delocalised electron that is free to move across the sheet and carry charge.'],
+    ['Melting point','Very high','Many strong covalent bonds must be broken.'],
+    ['Thickness','One atom thick','This makes it very light, flexible and almost transparent.']],
+  uses:[
+    ['Electronics','It conducts electricity and is extremely thin, for example in flexible touchscreens.'],
+    ['Composites','Adding graphene to another material makes it stronger without adding much mass.']],
+  animCap:'A flexible touchscreen. The graphene layer bends without breaking and still carries a current.',
+  volt:'Current flows. The delocalised electrons move across the sheet towards the positive terminal.'
+},
+nanotube:{
+  name:'Carbon nanotube', tab:'Nanotubes', tag:'Cylindrical fullerene', bonds:3, deloc:true,
+  bondText:['A carbon nanotube is a <b>cylindrical fullerene</b>: a sheet of hexagonal rings rolled into a tube.','Each carbon atom forms <b>3 strong covalent bonds</b>.','<b>One electron from each atom is delocalised</b> and free to move along the tube.','Nanotubes have a <b>very high length to diameter ratio</b>: they are a few nanometres wide but can be millimetres long.'],
+  props:[
+    ['Tensile strength','Very high','The atoms are joined by strong covalent bonds, so the tube is very hard to pull apart.'],
+    ['Electrical conductivity','Conducts electricity','Each atom has one delocalised electron that is free to move along the tube and carry charge.'],
+    ['Thermal conductivity','Conducts thermal energy','The delocalised electrons transfer energy along the tube.'],
+    ['Shape','Very high length to diameter ratio','Long, thin tubes can be mixed into other materials like fibres.']],
+  uses:[
+    ['Reinforcing materials','High tensile strength with very little mass, for example in tennis racket frames.'],
+    ['Electronics','Nanotubes conduct electricity and are tiny, so they can be used in very small circuits.'],
+    ['Nanotechnology','Their size and properties make them useful for building very small devices.']],
+  animCap:'The same load on two beams. The beam reinforced with nanotubes bends much less.',
+  volt:'Current flows. The delocalised electrons move along the tube towards the positive terminal.'
+},
+c60:{
+  name:'Buckminsterfullerene, C₆₀', tab:'Fullerenes (C₆₀)', tag:'Simple molecular', bonds:3, deloc:true,
+  bondText:['Fullerenes are <b>molecules of carbon atoms with hollow shapes</b>. Buckminsterfullerene, C<sub>60</sub>, was the first to be discovered and is a sphere of 60 atoms.','Each carbon atom forms <b>3 strong covalent bonds</b>. The atoms make hexagonal rings and also rings of 5 atoms (some fullerenes have rings of 7).','C<sub>60</sub> is <b>not a giant structure</b>. It is made of separate molecules with <b>weak intermolecular forces</b> between them.'],
+  props:[
+    ['Melting point','Much lower than diamond or graphite (turns to gas at about 600 °C)','Only the weak intermolecular forces between molecules need to be overcome. The covalent bonds are not broken.'],
+    ['Hardness','Soft and slippery','The molecules are held together by weak intermolecular forces, so they can roll past each other.'],
+    ['Electrical conductivity','Poor conductor','The delocalised electrons can move around one molecule but cannot move from one molecule to the next.'],
+    ['Shape','Hollow cage','Other atoms or small molecules can fit inside.']],
+  uses:[
+    ['Drug delivery','The hollow cage can carry a drug molecule to a particular part of the body.'],
+    ['Lubricants','The spherical molecules roll past each other and reduce friction.'],
+    ['Catalysts','Fullerenes have a large surface area to volume ratio.']],
+  animCap:'Drug delivery. The fullerene cage carries the drug through the blood and releases it at the target cell.',
+  volt:'Almost no current flows. The delocalised electrons can move around their own molecule but cannot move from one molecule to the next.'
+}};
+const ORDER=['diamond','graphite','graphene','nanotube','c60'];
+
+/* ---------- state ---------- */
+let key='diamond', S=null, tab='bond';
+const st={yaw:.55,pitch:.3,zoom:20,uz:1,tgt:[0,0,0],tgtT:[0,0,0],focus:-1,spin:false,eOn:true,volt:false,slide:0,weak:true,multi:false,drug:false};
+const an={play:false,t:1.6};
+
+/* ---------- vectors ---------- */
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len=a=>Math.hypot(a[0],a[1],a[2]);
+const norm=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l]};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- structure builders (bond length = 1 unit) ---------- */
+function honey(X,Z,shift){
+  const out=[], basis=[[0,0],[0,1],[W3/2,1.5],[W3/2,2.5]];
+  for(let i=-2;i<=Math.ceil(X/W3)+2;i++)for(let j=-2;j<=Math.ceil(Z/3)+2;j++)for(const b of basis){
+    const x=i*W3+b[0], z=j*3+b[1]+shift;
+    if(x<-1.6||x>X+1.6||z<-1.6||z>Z+1.6)continue;
+    out.push({x,z,in:x>-.01&&x<X+.01&&z>-.01&&z<Z+.01});
+  }
+  return out;
+}
+const C60R=Math.sqrt(1+9*((1+Math.sqrt(5))/2)**2)/2;
+function c60verts(){
+  const ph=(1+Math.sqrt(5))/2, base=[[0,1,3*ph],[1,2+ph,2*ph],[ph,2,2*ph+1]], seen=new Set(), out=[];
+  for(const b of base)for(const sx of [1,-1])for(const sy of [1,-1])for(const sz of [1,-1]){
+    const v=[b[0]*sx,b[1]*sy,b[2]*sz];
+    for(let r=0;r<3;r++){
+      const p=[v[r]/2,v[(r+1)%3]/2,v[(r+2)%3]/2], k=p.map(c=>c.toFixed(3)).join();
+      if(!seen.has(k)){seen.add(k);out.push(p)}
+    }
+  }
+  return out;
+}
+function build(){
+  const atoms=[], extras=[]; let bnd=null, centres=[[0,0,0]], tubeR=0;
+  if(key==='diamond'){
+    const a=4/SQ3, n=2, fcc=[[0,0,0],[0,.5,.5],[.5,0,.5],[.5,.5,0]];
+    for(let i=-1;i<=n;i++)for(let j=-1;j<=n;j++)for(let k=-1;k<=n;k++)for(const f of fcc)for(const o of [0,.25]){
+      const p=[(i+f[0]+o)*a,(j+f[1]+o)*a,(k+f[2]+o)*a];
+      atoms.push({p:p.map(c=>c-n*a/2),in:p.every(c=>c>-.01&&c<n*a+.01)});
+    }
+    bnd={u0:-2.9,u1:2.9};
+  }else if(key==='graphite'){
+    const X=4*W3,Z=7;
+    for(let k=0;k<3;k++)for(const h of honey(X,Z,k===1?1:0))atoms.push({p:[h.x-X/2,(k-1)*2.4,h.z-Z/2],in:h.in,layer:k});
+    bnd={u0:-X/2,u1:X/2,v0:-Z/2,v1:Z/2};
+  }else if(key==='graphene'){
+    const X=6*W3,Z=10;
+    for(const h of honey(X,Z,0))atoms.push({p:[h.x-X/2,0,h.z-Z/2],in:h.in});
+    bnd={u0:-X/2,u1:X/2,v0:-Z/2,v1:Z/2};
+  }else if(key==='nanotube'){
+    const n=10,C=n*W3; tubeR=C/TAU;
+    const basis=[[0,0],[0,1],[W3/2,1.5],[W3/2,2.5]];
+    for(let i=0;i<n;i++)for(let j=-1;j<=4;j++)for(const b of basis){
+      const xh=i*W3+b[0], zh=j*3+b[1], th=TAU*xh/C;
+      atoms.push({p:[zh-5,tubeR*Math.cos(th),tubeR*Math.sin(th)],in:zh>-.01&&zh<10.01});
+    }
+    bnd={u0:-5,u1:5};
+  }else{
+    const vs=c60verts();
+    if(st.multi){const r=3.9;centres=[0,1,2].map(m=>[r*Math.cos(m*TAU/3+Math.PI/2),r*Math.sin(m*TAU/3+Math.PI/2),0])}
+    centres.forEach((c,m)=>vs.forEach(v=>atoms.push({p:add(v,c),in:true,mol:m})));
+    if(st.drug)centres.forEach(c=>extras.push({p:c,r:.95}));
+    const ex=st.multi?6.6:3.2; bnd={u0:-ex,u1:ex};
+  }
+  const N=atoms.length, nb=atoms.map(()=>[]), bonds=[];
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+    if(!atoms[i].in&&!atoms[j].in)continue;
+    const a=atoms[i].p,b=atoms[j].p, d2=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+    if(d2<1.5625){bonds.push([i,j]);nb[i].push(j);nb[j].push(i)}
+  }
+  const weak=[];
+  if(key==='graphite'){
+    let c=0;
+    for(let i=0;i<N;i++){const A=atoms[i]; if(!A.in||A.layer>1)continue;
+      for(let j=0;j<N;j++){const B=atoms[j];
+        if(B.in&&B.layer===A.layer+1&&Math.abs(A.p[0]-B.p[0])<.05&&Math.abs(A.p[2]-B.p[2])<.05){if(c++%2===0)weak.push([i,j]);break}}}
+  }else if(key==='c60'&&st.multi){
+    for(let m=0;m<3;m++)for(let q=m+1;q<3;q++){
+      const prs=[];
+      for(let i=0;i<N;i++)if(atoms[i].mol===m)for(let j=0;j<N;j++)if(atoms[j].mol===q)prs.push([len(sub(atoms[i].p,atoms[j].p)),i,j]);
+      prs.sort((a,b)=>a[0]-b[0]); const usedI=new Set(),usedJ=new Set(); let k=0;
+      for(const p of prs){if(k>=3)break;if(usedI.has(p[1])||usedJ.has(p[2]))continue;usedI.add(p[1]);usedJ.add(p[2]);weak.push([p[1],p[2]]);k++}
+    }
+  }
+  let R=0; for(const a of atoms)if(a.in)R=Math.max(R,len(a.p));
+  const elec=[];
+  if(key==='graphite')for(let i=0;i<44;i++)elec.push({u:rnd(bnd.u0,bnd.u1),v:rnd(bnd.v0,bnd.v1),k:i%2,du:0,dv:0});
+  if(key==='graphene')for(let i=0;i<40;i++)elec.push({u:rnd(bnd.u0,bnd.u1),v:rnd(bnd.v0,bnd.v1),k:i%2,du:0,dv:0});
+  if(key==='nanotube')for(let i=0;i<40;i++)elec.push({u:rnd(bnd.u0,bnd.u1),v:rnd(0,TAU),k:0,du:0,dv:0});
+  if(key==='c60')centres.forEach((c,m)=>{for(let i=0;i<14;i++)elec.push({m,vec:norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)])})});
+  S={atoms,bonds,nb,weak,extras,R,elec,bnd,centres,tubeR}; pickList=[];
+}
+const P=i=>{const a=S.atoms[i];return (a.layer===2&&st.slide)?[a.p[0]+st.slide*2.6,a.p[1],a.p[2]]:a.p};
+
+/* ---------- electrons ---------- */
+function stepE(dt){
+  if(!S.elec.length)return;
+  const jit=reduce?0:1, drift=(st.volt&&key!=='c60')?2.4:0, b=S.bnd;
+  for(const e of S.elec){
+    if(key==='c60'){ if(jit)e.vec=norm(add(e.vec,[rnd(-1,1)*2.2*dt,rnd(-1,1)*2.2*dt,rnd(-1,1)*2.2*dt])); continue }
+    e.du=(e.du+rnd(-1,1)*9*dt*jit)*.97; e.dv=(e.dv+rnd(-1,1)*9*dt*jit)*.97;
+    e.u+=(e.du+drift)*dt; e.v+=e.dv*dt*(key==='nanotube'?.4:1);
+    const w=b.u1-b.u0; if(e.u>b.u1)e.u-=w; if(e.u<b.u0)e.u+=w;
+    if(key!=='nanotube'){const h=b.v1-b.v0; if(e.v>b.v1)e.v-=h; if(e.v<b.v0)e.v+=h}
+  }
+}
+function epos(e){
+  if(key==='graphite')return [e.u,e.k?1.2:-1.2,e.v];
+  if(key==='graphene')return [e.u,e.k?.5:-.5,e.v];
+  if(key==='nanotube'){const r=S.tubeR+.45;return [e.u,r*Math.cos(e.v),r*Math.sin(e.v)]}
+  return add(S.centres[e.m],mul(e.vec,C60R+.45));
+}
+
+/* ---------- 3D drawing ---------- */
+const cv=$('#cv'), ctx=cv.getContext('2d');
+let CW=300,CH=300,DPR=1;
+function resize(){
+  const r=cv.getBoundingClientRect(); DPR=Math.min(2,window.devicePixelRatio||1);
+  CW=Math.max(50,r.width); CH=Math.max(50,r.height); cv.width=Math.round(CW*DPR); cv.height=Math.round(CH*DPR);
+}
+function sprite(c1,c2,c3){
+  const s=document.createElement('canvas'); s.width=s.height=96; const c=s.getContext('2d');
+  const g=c.createRadialGradient(34,30,4,48,48,48); g.addColorStop(0,c1);g.addColorStop(.55,c2);g.addColorStop(1,c3);
+  c.fillStyle=g;c.beginPath();c.arc(48,48,47,0,TAU);c.fill(); return s;
+}
+const SP={c:sprite('#8a7767','#3d2f25','#1e1611'),f:sprite('#ffe1a6','#e08f1e','#8f5406'),n:sprite('#c9a585','#7a573a','#3f2a1a'),
+          e:sprite('#bfe3fb','#1c6ea4','#0d4368'),d:sprite('#c9efd6','#3a8757','#1c5234')};
+const blit=(s,x,y,r)=>ctx.drawImage(s,x-r,y-r,2*r,2*r);
+const D=40;
+let cyw=1,syw=0,cpt=1,spt=0;
+function proj(p){
+  const x=p[0]-st.tgt[0], y=p[1]-st.tgt[1], z=p[2]-st.tgt[2];
+  const x1=x*cyw+z*syw, z1=-x*syw+z*cyw, y2=y*cpt-z1*spt, z2=y*spt+z1*cpt, s=st.zoom*D/(D+z2);
+  return {x:CW/2+x1*s,y:CH/2-y2*s,z:z2,s};
+}
+let pickList=[];
+function focusNormal(f){
+  const nb=S.nb[f], a=P(f); if(nb.length<2)return [0,1,0];
+  let n=norm(cross(sub(P(nb[0]),a),sub(P(nb[1]),a)));
+  let out=null;
+  if(key==='c60')out=sub(a,S.centres[S.atoms[f].mol]); else if(key==='nanotube')out=[0,a[1],a[2]];
+  if(out&&dot(n,out)<0)n=mul(n,-1);
+  return n;
+}
+function draw(now){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,CW,CH);
+  cyw=Math.cos(st.yaw);syw=Math.sin(st.yaw);cpt=Math.cos(st.pitch);spt=Math.sin(st.pitch);
+  const f=st.focus, fn=f>=0?new Set(S.nb[f]):null, N=S.atoms.length;
+  const vis=i=>S.atoms[i].in||(fn&&fn.has(i));
+  const pr=new Array(N); let zmin=1e9,zmax=-1e9;
+  for(let i=0;i<N;i++){pr[i]=proj(P(i)); if(S.atoms[i].in){zmin=Math.min(zmin,pr[i].z);zmax=Math.max(zmax,pr[i].z)}}
+  const fog=z=>Math.max(.28,1-.62*(z-zmin)/((zmax-zmin)||1));
+  const items=[]; pickList=[];
+  for(let i=0;i<N;i++)if(vis(i)){
+    const hot=fn&&(i===f||fn.has(i));
+    items.push({z:pr[i].z,k:0,i,a:fn?(hot?1:.12):fog(pr[i].z),sp:i===f?SP.f:(fn&&fn.has(i)?SP.n:SP.c),r:(i===f?.3:.22)});
+    if(S.atoms[i].in)pickList.push({i,x:pr[i].x,y:pr[i].y,z:pr[i].z,r:.22*pr[i].s});
+  }
+  for(const [i,j] of S.bonds){
+    const vi=vis(i),vj=vis(j); if(!vi&&!vj)continue;
+    const hot=fn&&(i===f||j===f);
+    if(vi&&vj)items.push({z:(pr[i].z+pr[j].z)/2+.01,k:1,A:pr[i],B:pr[j],a:fn?(hot?1:.12):fog((pr[i].z+pr[j].z)/2)});
+    else{const a=vi?i:j,b=vi?j:i, q=proj(add(P(a),mul(sub(P(b),P(a)),.46)));
+      items.push({z:(pr[a].z+q.z)/2+.01,k:1,A:pr[a],B:q,a:(fn?.12:fog(pr[a].z))*.55,stub:1})}
+  }
+  if((key==='graphite'&&st.weak)||(key==='c60'&&st.multi)){
+    const fade=key==='graphite'?Math.max(.15,1-st.slide*1.1):1;
+    for(const [i,j] of S.weak)items.push({z:(pr[i].z+pr[j].z)/2,k:2,A:pr[i],B:pr[j],a:(fn?.15:.75)*fade});
+  }
+  for(const x of S.extras){const q=proj(x.p);items.push({z:q.z,k:3,q,r:x.r,a:fn?.25:1})}
+  if(st.eOn&&!fn)for(const e of S.elec){const q=proj(epos(e));items.push({z:q.z,k:4,q})}
+  if(fn){
+    const a=P(f);
+    for(const n of S.nb[f]){const d=sub(P(n),a);
+      const q1=proj(add(a,mul(d,.43))),q2=proj(add(a,mul(d,.57)));
+      items.push({z:q1.z-.3,k:5,q:q1,sp:SP.f},{z:q2.z-.3,k:5,q:q2,sp:SP.n});}
+    if(DATA[key].deloc){
+      const n=focusNormal(f), t=now/1000*(reduce?0:1), nb=S.nb[f];
+      const e1=norm(sub(P(nb[0]),a)), e2=cross(n,e1);
+      const pos=add(add(a,mul(n,.72)),add(mul(e1,.3*Math.cos(t*2)),mul(e2,.3*Math.sin(t*2))));
+      const q=proj(pos); items.push({z:q.z-.5,k:6,q});
+    }
+  }
+  items.sort((a,b)=>b.z-a.z);
+  ctx.lineCap='round';
+  for(const it of items){
+    if(it.k===0){const p=pr[it.i];ctx.globalAlpha=it.a;blit(it.sp,p.x,p.y,it.r*p.s)}
+    else if(it.k===1){ctx.globalAlpha=it.a;ctx.strokeStyle='#5a4332';ctx.lineWidth=Math.max(1.2,.085*(it.A.s+it.B.s)/2);ctx.setLineDash([]);
+      ctx.beginPath();ctx.moveTo(it.A.x,it.A.y);ctx.lineTo(it.B.x,it.B.y);ctx.stroke()}
+    else if(it.k===2){ctx.globalAlpha=it.a;ctx.strokeStyle='#85705a';ctx.lineWidth=Math.max(1,.035*it.A.s);ctx.setLineDash([.12*it.A.s,.14*it.A.s]);
+      ctx.beginPath();ctx.moveTo(it.A.x,it.A.y);ctx.lineTo(it.B.x,it.B.y);ctx.stroke();ctx.setLineDash([])}
+    else if(it.k===3){ctx.globalAlpha=it.a;blit(SP.d,it.q.x,it.q.y,it.r*it.q.s)}
+    else if(it.k===4){ctx.globalAlpha=.95;blit(SP.e,it.q.x,it.q.y,Math.max(2.5,.12*it.q.s))}
+    else if(it.k===5){ctx.globalAlpha=1;const r=Math.max(3,.075*it.q.s);ctx.fillStyle='#fffdf6';ctx.beginPath();ctx.arc(it.q.x,it.q.y,r+1.5,0,TAU);ctx.fill();blit(it.sp,it.q.x,it.q.y,r)}
+    else if(it.k===6){ctx.globalAlpha=1;const r=Math.max(4,.1*it.q.s);blit(SP.e,it.q.x,it.q.y,r);
+      ctx.font='600 15px '+getComputedStyle(document.body).fontFamily;ctx.fillStyle='#0d4368';ctx.textBaseline='middle';
+      const tx='delocalised electron', w=ctx.measureText(tx).width, lx=it.q.x+r+8+w>CW-6?it.q.x-r-8-w:it.q.x+r+8;
+      ctx.fillText(tx,lx,it.q.y)}
+  }
+  ctx.globalAlpha=1;
+  if(st.volt){
+    const m=proj([S.bnd.u0-1,0,0]), p=proj([S.bnd.u1+1,0,0]);
+    for(const [q,ch,col] of [[m,'−','#1c6ea4'],[p,'+','#b3361d']]){
+      ctx.fillStyle=col;ctx.beginPath();ctx.arc(q.x,q.y,15,0,TAU);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='700 22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ch,q.x,q.y+1);ctx.textAlign='left';
+    }
+  }
+}
+
+/* ---------- camera + interaction ---------- */
+const fit=()=>Math.min(CW,CH)*.46/(S.R+.4);
+function pickCentral(){
+  let best=-1,bs=1e9;
+  for(const p of pickList){const s=p.z*.7+len(P(p.i))*.5; if(s<bs){bs=s;best=p.i}}
+  return best;
+}
+function setFocus(i){
+  st.focus=i; st.tgtT=i>=0?P(i).slice():[0,0,0];
+  if(i>=0){tab='bond'; if(key==='graphite'||key==='graphene')st.pitchT=.85} st.uz=1; ui();
+}
+const pts=new Map(); let moved=0,pinch0=0,uz0=1;
+const loc=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,loc(e));
+  st.pitchT=null; if(pts.size===1)moved=0; else{const a=[...pts.values()];pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;uz0=st.uz;moved=99}});
+cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),n=loc(e);
+  if(pts.size===1){st.yaw+=(n.x-o.x)*.009;st.pitch=Math.max(-1.5,Math.min(1.5,st.pitch+(n.y-o.y)*.009));moved+=Math.abs(n.x-o.x)+Math.abs(n.y-o.y)}
+  pts.set(e.pointerId,n);
+  if(pts.size===2){const a=[...pts.values()];st.uz=Math.max(.4,Math.min(4,uz0*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/pinch0))}});
+const up=e=>{if(!pts.has(e.pointerId))return;const n=pts.get(e.pointerId),was=pts.size;pts.delete(e.pointerId);
+  if(was===1&&moved<8&&e.type==='pointerup'){let best=-1,bz=1e9;
+    for(const p of pickList){if(Math.hypot(p.x-n.x,p.y-n.y)<Math.max(16,p.r*1.4)&&p.z<bz){bz=p.z;best=p.i}}
+    if(best>=0)setFocus(best)}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();st.uz=Math.max(.4,Math.min(4,st.uz*Math.exp(-e.deltaY*.0015)))},{passive:false});
+cv.addEventListener('keydown',e=>{const k=e.key;let h=1;
+  if(k==='ArrowLeft')st.yaw-=.12;else if(k==='ArrowRight')st.yaw+=.12;else if(k==='ArrowUp')st.pitch=Math.max(-1.5,st.pitch-.12);
+  else if(k==='ArrowDown')st.pitch=Math.min(1.5,st.pitch+.12);else if(k==='+'||k==='=')st.uz=Math.min(4,st.uz*1.2);else if(k==='-')st.uz=Math.max(.4,st.uz/1.2);else h=0;
+  if(h)e.preventDefault()});
+$('#zin').onclick=()=>st.uz=Math.min(4,st.uz*1.25);
+$('#zout').onclick=()=>st.uz=Math.max(.4,st.uz/1.25);
+
+/* ---------- use animations (2D) ---------- */
+const INK='#2c2017', BR='#6b4a2f';
+function txt(c,s,x,y,al){c.fillStyle=INK;c.font='600 12px "Segoe UI",system-ui,Arial,sans-serif';c.textAlign=al||'left';c.fillText(s,x,y);c.textAlign='left'}
+const ANIM={
+diamond(c,t){
+  c.fillStyle='#b08e69';c.fillRect(0,80,360,120);
+  c.strokeStyle='#96754f';c.lineWidth=2;for(let y=100;y<200;y+=22){c.beginPath();c.moveTo(0,y);c.bezierCurveTo(90,y-8,240,y+8,360,y-2);c.stroke()}
+  const d=18+(t*12)%95, x=180, tip=80+d;
+  c.fillStyle='#fffdf6';c.fillRect(x-23,80,46,d-4);
+  c.fillStyle='#9a9a9a';c.fillRect(x-7,0,14,tip-24);
+  c.strokeStyle='#666';c.lineWidth=2;for(let y=((t*45)%14)-14;y<tip-28;y+=14){c.beginPath();c.moveTo(x-7,y+7);c.lineTo(x+7,y);c.stroke()}
+  c.fillStyle='#707070';c.beginPath();c.moveTo(x-23,tip-26);c.lineTo(x+23,tip-26);c.lineTo(x+16,tip-6);c.lineTo(x,tip);c.lineTo(x-16,tip-6);c.closePath();c.fill();
+  for(const dx of [-16,-8,0,8,16]){const y=tip-(Math.abs(dx)===16?6:Math.abs(dx)===8?3:0);c.fillStyle='#e9f6ff';c.strokeStyle='#1c6ea4';c.lineWidth=1.2;c.beginPath();c.moveTo(dx+x,y-4);c.lineTo(dx+x+4,y);c.lineTo(dx+x,y+4);c.lineTo(dx+x-4,y);c.closePath();c.fill();c.stroke()}
+  c.fillStyle='#7a5c3c';for(let k=0;k<10;k++){const ph=(t*1.1+k*.37)%1, sd=k%2?1:-1;c.beginPath();c.arc(x+sd*(24+ph*46+k*2),80-Math.sin(ph*Math.PI)*(22+k*2),2.5,0,TAU);c.fill()}
+  txt(c,'steel drill bit',196,22);txt(c,'diamond tips',x+30,tip+2);txt(c,'rock',14,192);
+},
+graphite(c,t){
+  c.fillStyle='#fff';c.fillRect(0,150,360,50);c.strokeStyle='#dccdb0';c.lineWidth=1;c.strokeRect(-1,150,362,60);
+  const p=(t*.22)%1, x=40+p*200;
+  c.strokeStyle='#4a4a4a';c.lineWidth=3;c.lineCap='round';c.beginPath();c.moveTo(40,150);c.lineTo(x,150);c.stroke();
+  c.save();c.translate(x,150);c.rotate(-.9);
+  c.fillStyle='#e0b25a';c.fillRect(22,-9,120,18);c.fillStyle='#f1d9a8';c.beginPath();c.moveTo(22,-9);c.lineTo(22,9);c.lineTo(5,2.5);c.lineTo(5,-2.5);c.closePath();c.fill();
+  c.fillStyle='#3a3a3a';c.beginPath();c.moveTo(6,-2.6);c.lineTo(6,2.6);c.lineTo(0,0);c.closePath();c.fill();c.restore();
+  const cx=286,cy=70;c.fillStyle='#fffaf0';c.strokeStyle=BR;c.lineWidth=2;c.beginPath();c.arc(cx,cy,58,0,TAU);c.fill();c.stroke();
+  c.save();c.beginPath();c.arc(cx,cy,56,0,TAU);c.clip();
+  const sh=(t*.9)%1;
+  for(let r=0;r<4;r++){const y=cy-30+r*17, off=r===3?-sh*50:0;c.globalAlpha=r===3?1-sh*.5:1;
+    c.strokeStyle='#5a4332';c.lineWidth=2;c.beginPath();c.moveTo(cx-44+off,y);c.lineTo(cx+44+off,y);c.stroke();
+    for(let k=0;k<8;k++){c.fillStyle='#3d2f25';c.beginPath();c.arc(cx-42+k*12+off,y,4,0,TAU);c.fill()}}
+  c.globalAlpha=1;c.fillStyle='#fff';c.fillRect(cx-60,cy+36,120,30);c.strokeStyle='#dccdb0';c.beginPath();c.moveTo(cx-60,cy+36);c.lineTo(cx+60,cy+36);c.stroke();
+  c.restore();
+  c.strokeStyle=BR;c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(x+4,146);c.lineTo(cx-50,cy+30);c.stroke();c.setLineDash([]);
+  txt(c,'layers slide off the tip',cx,142,'center');txt(c,'paper',10,192);
+},
+graphene(c,t){
+  const b=Math.sin(t*.9)*34;
+  const Y=x=>100-b*Math.sin((x-50)/260*Math.PI);
+  c.lineCap='round';c.strokeStyle='#cfe3f1';c.lineWidth=26;c.beginPath();for(let x=50;x<=310;x+=5)x===50?c.moveTo(x,Y(x)):c.lineTo(x,Y(x));c.stroke();
+  c.strokeStyle='#5a4332';c.lineWidth=2;c.beginPath();for(let x=44;x<=316;x+=4)x===44?c.moveTo(x,Y(x)):c.lineTo(x,Y(x));c.stroke();
+  for(let x=50;x<=310;x+=13){c.fillStyle='#3d2f25';c.beginPath();c.arc(x,Y(x),3.6,0,TAU);c.fill()}
+  for(let k=0;k<9;k++){const x=50+((t*60+k*29)%260);c.fillStyle='#1c6ea4';c.beginPath();c.arc(x,Y(x)-8,3,0,TAU);c.fill()}
+  c.fillStyle='#fff';c.strokeStyle=BR;c.lineWidth=1.5;for(const [x,s] of [[30,'−'],[330,'+']]){c.fillStyle='#fff';c.beginPath();c.arc(x,Y(x<180?50:310),12,0,TAU);c.fill();c.stroke();txt(c,s,x,Y(x<180?50:310)+4,'center')}
+  txt(c,'graphene layer (one atom thick)',180,176,'center');txt(c,'electrons keep flowing as the screen bends',180,24,'center');
+},
+nanotube(c,t){
+  const load=(1-Math.cos(t*1.2))/2;
+  c.fillStyle='#8a735c';c.fillRect(0,0,26,200);
+  const beam=(y,k,fib,lab)=>{const d=load*k;
+    c.strokeStyle='#e3c98f';c.lineWidth=16;c.lineCap='butt';c.beginPath();c.moveTo(26,y);c.quadraticCurveTo(170,y,300,y+d);c.stroke();
+    if(fib){c.strokeStyle='#3d2f25';c.lineWidth=1.6;for(let i=0;i<9;i++){const u=.06+i*.1, x=26+u*274, yy=y+d*u*u+((i%3)-1)*4;c.beginPath();c.moveTo(x,yy);c.lineTo(x+20,yy+d*.07);c.stroke()}}
+    c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.moveTo(296,y+d+8);c.lineTo(296,y+d+20);c.stroke();
+    const s=10+load*10;c.fillStyle='#6b4a2f';c.fillRect(296-s/2,y+d+20,s,s);
+    txt(c,lab,40,y-14)};
+  beam(38,62,0,'Plastic only: bends a lot');
+  beam(128,14,1,'Plastic reinforced with nanotubes: bends very little');
+  txt(c,'same load',336,22,'right');
+},
+c60(c,t){
+  c.fillStyle='#f6d9d2';c.fillRect(0,60,360,80);c.strokeStyle='#c98a7c';c.lineWidth=3;c.beginPath();c.moveTo(0,60);c.lineTo(360,60);c.moveTo(0,140);c.lineTo(360,140);c.stroke();
+  for(let k=0;k<6;k++){const x=((t*25+k*70)%420)-30;c.fillStyle='#d9695a';c.globalAlpha=.55;c.beginPath();c.ellipse(x,75+(k*23)%50,9,6,0,0,TAU);c.fill()}
+  c.globalAlpha=1;
+  c.fillStyle='#e9c46a';c.strokeStyle='#a8630c';c.lineWidth=2;c.beginPath();c.ellipse(318,100,34,52,0,0,TAU);c.fill();c.stroke();txt(c,'target cell',318,170,'center');
+  const p=(t*.14)%1, q=Math.min(p/.65,1), cx=40+q*220, cy=100+Math.sin(t*2)*6;
+  const r=Math.max(0,(p-.65)/.3), dx=cx+Math.min(r,1)*(318-cx), dy=cy+Math.min(r,1)*(100-cy);
+  c.strokeStyle='#3d2f25';c.lineWidth=2;c.fillStyle='rgba(255,250,240,.8)';c.beginPath();c.arc(cx,cy,22,0,TAU);c.fill();c.stroke();
+  c.lineWidth=1.2;for(let k=0;k<5;k++){const a=k*TAU/5+t*.5;c.beginPath();c.moveTo(cx+Math.cos(a)*9,cy+Math.sin(a)*9);c.lineTo(cx+Math.cos(a+TAU/5)*9,cy+Math.sin(a+TAU/5)*9);c.moveTo(cx+Math.cos(a)*9,cy+Math.sin(a)*9);c.lineTo(cx+Math.cos(a)*22,cy+Math.sin(a)*22);c.stroke()}
+  c.fillStyle='#3a8757';c.beginPath();c.arc(dx,dy,7,0,TAU);c.fill();
+  txt(c,'fullerene cage',cx,cy-30,'center');txt(c,r>0?'drug released':'drug molecule inside',cx,cy+40,'center');txt(c,'blood vessel',10,30);
+}};
+function drawAnim(){
+  const a=$('#anim'); if(!a)return;
+  const w=a.clientWidth; if(!w)return; const dpr=Math.min(2,window.devicePixelRatio||1), pw=Math.round(w*dpr), ph=Math.round(w*200/360*dpr);
+  if(a.width!==pw||a.height!==ph){a.width=pw;a.height=ph}
+  const c=a.getContext('2d');c.setTransform(pw/360,0,0,pw/360,0,0);c.clearRect(0,0,360,200);c.globalAlpha=1;c.setLineDash([]);
+  ANIM[key](c,an.t);
+}
+
+/* ---------- UI ---------- */
+function status(){
+  const d=DATA[key]; let m;
+  if(st.volt)m=d.volt;
+  else if(key==='graphite'&&st.slide>.02)m='The layers slide over each other because only weak forces hold them together. No covalent bonds are broken.';
+  else if(st.focus>=0)m='One carbon atom (orange) and the '+S.nb[st.focus].length+' atoms it is bonded to. Each bond is one shared pair of electrons. Tap another atom to move.';
+  else if(key==='c60'&&st.drug)m='The cage is hollow, so a small drug molecule (green) can be carried inside.';
+  else m='Drag to rotate. Pinch or use + and − to zoom. Tap any atom to zoom in on its bonding.';
+  $('#status').textContent=m;
+}
+function panel(){
+  const d=DATA[key]; let h='';
+  if(tab==='bond'){
+    const free=4-d.bonds;
+    h+='<div class="tally'+(st.focus>=0?' live':'')+'"><div class="big">'+d.bonds+'</div><div class="lab">covalent bonds from each carbon atom</div>'+
+       '<div class="edots" aria-hidden="true">'+'<i></i>'.repeat(d.bonds)+'<i class="free"></i>'.repeat(free)+'</div>'+
+       '<div>'+(free?'3 outer electrons in bonds, <b>1 delocalised</b>':'All 4 outer electrons are in bonds, <b>none delocalised</b>')+'</div></div>';
+    h+='<h3>How the atoms are bonded</h3><ul>'+d.bondText.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    if(key!=='c60')h+='<p><b>Bonds that stop short</b> at the edge of the model join to atoms that are not drawn. The real structure carries on, so every atom has all '+d.bonds+' of its bonds.</p>';
+  }else if(tab==='prop'){
+    h+='<h3>Properties, and the reason for each</h3>'+d.props.map(p=>'<div class="prop"><div class="k">'+p[0]+'</div><div class="v">'+p[1]+'</div><p class="w">'+p[2]+'</p></div>').join('');
+  }else{
+    h+='<h3>Uses, linked to properties</h3>'+d.uses.map(u=>'<div class="use"><b>'+u[0]+'</b><p class="because">'+u[1]+'</p></div>').join('');
+    h+='<div class="animbox"><canvas id="anim" role="img" aria-label="'+d.animCap+'"></canvas><div class="animbar"><button class="btn primary" id="bPlay">'+(an.play?'Pause':'Play')+'</button><p>'+d.animCap+'</p></div></div>';
+  }
+  $('#pbody').innerHTML=h;
+  const bp=$('#bPlay'); if(bp)bp.onclick=()=>{an.play=!an.play;bp.textContent=an.play?'Pause':'Play'};
+  document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  drawAnim();
+}
+function ui(){
+  const d=DATA[key];
+  $('#sname').textContent=d.name; $('#stag').textContent=d.tag;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===key));
+  $('#bFocus').textContent=st.focus>=0?'Back to whole structure':'Zoom to one atom';
+  $('#bSpin').setAttribute('aria-pressed',st.spin);
+  $('#bElec').hidden=!d.deloc; $('#bElec').setAttribute('aria-pressed',st.eOn);
+  $('#bVolt').setAttribute('aria-pressed',st.volt);
+  $('#bWeak').hidden=key!=='graphite'; $('#bWeak').setAttribute('aria-pressed',st.weak);
+  $('#lSlide').hidden=key!=='graphite';
+  $('#bMulti').hidden=key!=='c60'; $('#bMulti').setAttribute('aria-pressed',st.multi);
+  $('#bDrug').hidden=key!=='c60'; $('#bDrug').setAttribute('aria-pressed',st.drug);
+  let lg='<span><i class="dot" style="background:#3d2f25"></i>carbon atom</span><span><i class="ln"></i>covalent bond</span>';
+  if(key!=='c60')lg+='<span><i class="ln stub"></i>bond to an atom not drawn</span>';
+  if(d.deloc)lg+='<span><i class="dot" style="background:#1c6ea4;width:10px;height:10px"></i>delocalised electron</span>';
+  if(key==='graphite')lg+='<span><i class="ln dash"></i>weak forces between layers</span>';
+  if(key==='c60')lg+='<span><i class="ln dash"></i>weak intermolecular forces</span>';
+  if(st.focus>=0)lg+='<span><i class="dot" style="background:#e08f1e;width:10px;height:10px"></i><i class="dot" style="background:#7a573a;width:10px;height:10px"></i>shared pair, one electron from each atom</span>';
+  $('#legend').innerHTML=lg;
+  status(); panel();
+}
+function select(k){
+  key=k; st.focus=-1; st.tgtT=[0,0,0]; st.uz=1; st.volt=false; st.slide=0; $('#slide').value=0; an.play=false; an.t=1.6;
+  const v={diamond:[.5,.28],graphite:[.5,.22],graphene:[.4,.75],nanotube:[.55,.3],c60:[.4,.25]}[k]; st.yaw=v[0]; st.pitch=v[1]; st.pitchT=null;
+  build(); st.zoom=fit()*.8; ui();
+}
+ORDER.forEach(k=>{const b=document.createElement('button');b.setAttribute('role','tab');b.dataset.k=k;b.textContent=DATA[k].tab;b.onclick=()=>select(k);$('#tabs').appendChild(b)});
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;panel()});
+$('#bFocus').onclick=()=>setFocus(st.focus>=0?-1:pickCentral());
+$('#bSpin').onclick=()=>{st.spin=!st.spin;ui()};
+$('#bElec').onclick=()=>{st.eOn=!st.eOn;ui()};
+$('#bVolt').onclick=()=>{st.volt=!st.volt;if(st.volt&&DATA[key].deloc)st.eOn=true;if(st.volt&&st.focus>=0){setFocus(-1)}else ui()};
+$('#bWeak').onclick=()=>{st.weak=!st.weak;ui()};
+$('#bMulti').onclick=()=>{st.multi=!st.multi;st.focus=-1;st.tgtT=[0,0,0];build();ui()};
+$('#bDrug').onclick=()=>{st.drug=!st.drug;st.focus=-1;st.tgtT=[0,0,0];build();ui()};
+$('#slide').oninput=e=>{st.slide=e.target.value/100;status()};
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(st.spin&&!pts.size)st.yaw+=dt*.45;
+  const zt=(st.focus>=0?Math.min(CW,CH)*.21:fit())*st.uz, k=Math.min(1,dt*5);
+  if(st.pitchT!=null)st.pitch+=(st.pitchT-st.pitch)*k;
+  st.zoom+=(zt-st.zoom)*k; for(let i=0;i<3;i++)st.tgt[i]+=(st.tgtT[i]-st.tgt[i])*k;
+  stepE(dt); draw(now);
+  if(an.play){an.t+=dt;drawAnim()}
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(()=>{resize();drawAnim()}).observe(cv);
+resize(); select('diamond'); st.zoom=fit();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
