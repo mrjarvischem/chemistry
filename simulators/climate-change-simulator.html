@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9.7 Climate change simulator</title>
+<style>
+  :root{
+    --cream:#f6efe2; --panel:#fffaf0; --line:#d9c9ad; --brown:#5a3e2b; --dark:#35261b;
+    --rust:#b5562b; --green:#5d7a3a; --blue:#4d7f9e; --gold:#d9a521; --muted:#7c6753;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--cream);color:var(--dark);
+    font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:15px}
+  button{font:inherit;color:inherit;cursor:pointer}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px;
+    background:var(--brown);color:#fff8ea}
+  header h1{font-size:19px;margin:0;font-weight:600;letter-spacing:.2px}
+  header h1 span{opacity:.75;font-weight:400}
+  .year{margin-left:auto;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;
+    background:#35261b;border-radius:8px;padding:0 14px;line-height:42px;min-width:104px;text-align:center}
+  .transport{display:flex;gap:6px;flex-wrap:wrap}
+  .btn{background:#fff8ea;color:var(--dark);border:2px solid #fff8ea;border-radius:8px;
+    padding:6px 12px;font-weight:600;font-size:14px}
+  .btn:hover{background:#ffe9bf}
+  .btn.primary{background:var(--gold);border-color:var(--gold)}
+  .btn.ghost{background:transparent;color:#fff8ea;border-color:#c9b08f}
+  .btn.ghost:hover{background:#6d4e38}
+  main{display:grid;grid-template-columns:268px minmax(0,1fr) 318px;gap:10px;padding:10px 12px 6px}
+  .panel{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;margin:0 0 6px;color:var(--brown)}
+  .group{border-left:5px solid var(--rust);padding:2px 0 2px 9px;margin-bottom:10px}
+  .group.ch4{border-color:var(--green)}
+  .group h3{font-size:13.5px;margin:0 0 5px;font-weight:700}
+  .group h3 em{font-style:normal;font-weight:400;color:var(--muted)}
+  .sl{margin-bottom:7px}
+  .sl label{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+  .sl label b{font-weight:500;color:var(--muted);font-size:12.5px}
+  input[type=range]{width:100%;margin:3px 0 0;accent-color:var(--rust);height:20px}
+  .ch4 input[type=range]{accent-color:var(--green)}
+  input[type=range]:disabled{opacity:.55}
+  .ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:-2px}
+  .tog{display:block;width:100%;text-align:left;margin-top:6px;padding:7px 9px;border-radius:8px;
+    border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:600}
+  .tog:before{content:"○  "}
+  .tog.on{background:#e4eed6;border-color:var(--green)}
+  .tog.on:before{content:"●  ";color:var(--green)}
+  .tog:disabled{opacity:.5;cursor:default}
+  .note{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.35;min-height:34px}
+  .note.hot{color:var(--rust);font-weight:600}
+  #scene{display:block;width:100%;aspect-ratio:2/1;border-radius:8px;background:#cfe1ea}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;margin:6px 2px 0;align-items:center}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend svg{flex:none}
+  .legend button{margin-left:auto;border:1.5px solid var(--line);background:#fff;border-radius:7px;
+    padding:3px 9px;font-size:12.5px;font-weight:600}
+  .effects{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+  .fx{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:6px 6px 7px;text-align:center}
+  .fx b{display:block;font-size:12.5px;line-height:1.15;min-height:29px}
+  .bar{display:flex;gap:3px;margin:5px 0 3px}
+  .bar i{flex:1;height:8px;border-radius:3px;background:#eadfca}
+  .fx[data-l="1"] .bar i:nth-child(-n+1){background:#e2b443}
+  .fx[data-l="2"] .bar i:nth-child(-n+2){background:#d9812e}
+  .fx[data-l="3"] .bar i{background:#b53b25}
+  .fx small{font-size:11.5px;color:var(--muted)}
+  .fx[data-l="2"],.fx[data-l="3"]{border-color:#d9812e}
+  .fx[data-l="3"]{background:#fbe6dc}
+  .fx[data-l="3"] small{color:#8f2c1a;font-weight:700}
+  .chain .card{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:5px 10px;
+    display:flex;align-items:baseline;gap:8px}
+  .chain .card .k{font-size:12.5px;font-weight:600;flex:1;line-height:1.2}
+  .chain .card .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chain .card .v small{font-size:12px;font-weight:500;color:var(--muted)}
+  .chain .card .t{font-size:17px;width:18px;text-align:center}
+  .t.up{color:#b53b25}.t.down{color:var(--green)}.t.flat{color:var(--muted)}
+  .pair{display:grid;grid-template-columns:1fr;gap:4px}
+  .link{font-size:12px;color:var(--muted);text-align:center;margin:2px 0;line-height:1.2}
+  .link:before{content:"▼ ";color:var(--rust)}
+  .tabs{display:flex;gap:4px;margin:9px 0 4px}
+  .tabs button{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:7px;padding:4px 2px;
+    font-size:12.5px;font-weight:600}
+  .tabs button.on{background:var(--brown);color:#fff8ea;border-color:var(--brown)}
+  #graph{display:block;width:100%;aspect-ratio:3/2;background:#fff;border:1.5px solid var(--line);border-radius:8px}
+  .foot{font-size:11.5px;color:var(--muted);padding:0 14px 8px;text-align:center}
+  .overlay{position:fixed;inset:0;background:rgba(53,38,27,.55);display:none;align-items:center;justify-content:center;z-index:5}
+  .overlay.show{display:flex}
+  .sheet{background:var(--panel);border-radius:12px;max-width:760px;width:92%;padding:18px 26px 20px;
+    border:2px solid var(--brown);max-height:90vh;overflow:auto}
+  .sheet h2{font-size:17px;text-transform:none;letter-spacing:0}
+  .sheet ol{margin:8px 0 14px;padding-left:24px;font-size:18px;line-height:1.4}
+  .sheet li{margin-bottom:8px}
+  @media (max-width:1040px){
+    main{grid-template-columns:1fr}
+    .effects{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .year{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>C9.7 Climate change <span>· simulator</span></h1>
+  <div class="transport">
+    <button class="btn primary" id="play">▶ Run</button>
+    <button class="btn" id="plus10">+10 years</button>
+    <button class="btn ghost" id="today">↺ Back to today</button>
+    <button class="btn ghost" id="replay">⏮ Replay from 1750</button>
+    <button class="btn ghost" id="tasksBtn">Class tasks</button>
+  </div>
+  <div class="year" id="year">2025</div>
+</header>
+
+<main>
+  <section class="panel" id="controls">
+    <h2>Human activities</h2>
+    <div class="group">
+      <h3>Increase carbon dioxide <em>(CO₂)</em></h3>
+      <div class="sl"><label for="f">Burning fossil fuels <b id="fv"></b></label>
+        <input type="range" id="f" min="0" max="10" step="1" value="5">
+        <div class="ticks"><span>none</span><span>today</span><span>double</span></div></div>
+      <div class="sl"><label for="d">Deforestation <b id="dv"></b></label>
+        <input type="range" id="d" min="0" max="10" step="1" value="5">
+        <div class="ticks"><span>none</span><span>today</span><span>double</span></div></div>
+    </div>
+    <div class="group ch4">
+      <h3>Increase methane <em>(CH₄)</em></h3>
+      <div class="sl"><label for="l">Rotting landfill <b id="lv"></b></label>
+        <input type="range" id="l" min="0" max="10" step="1" value="5">
+        <div class="ticks"><span>none</span><span>today</span><span>double</span></div></div>
+      <div class="sl"><label for="a">Cattle and rice farming <b id="av"></b></label>
+        <input type="range" id="a" min="0" max="10" step="1" value="5">
+        <div class="ticks"><span>none</span><span>today</span><span>double</span></div></div>
+    </div>
+    <h2>Reducing emissions</h2>
+    <button class="tog" id="renew">Use renewable energy sources</button>
+    <button class="tog" id="affor">Afforestation (plant trees)</button>
+    <button class="tog" id="recyc">Recycle waste, not landfill</button>
+    <p class="note" id="note"></p>
+  </section>
+
+  <section>
+    <canvas id="scene" aria-label="Animated scene of the Earth's surface and atmosphere"></canvas>
+    <div class="legend">
+      <span><svg width="34" height="12"><path d="M1 6 q2 -7 4 0 t4 0 t4 0 t4 0 t4 0 t4 0 t4 0 t4 0" fill="none" stroke="#c99a06" stroke-width="2"/></svg>short wavelength radiation from the Sun</span>
+      <span><svg width="34" height="12"><path d="M1 6 q4 -8 8 0 t8 0 t8 0 t8 0" fill="none" stroke="#c2371f" stroke-width="2"/></svg>long wavelength radiation (infrared) from Earth</span>
+      <span><svg width="26" height="12"><circle cx="6" cy="6" r="4" fill="#b5482f"/><circle cx="13" cy="6" r="4" fill="#3b3029"/><circle cx="20" cy="6" r="4" fill="#b5482f"/></svg>carbon dioxide</span>
+      <span><svg width="18" height="16"><circle cx="9" cy="8" r="4" fill="#3b3029"/><circle cx="3" cy="3" r="2.4" fill="#fff" stroke="#3b3029"/><circle cx="15" cy="3" r="2.4" fill="#fff" stroke="#3b3029"/><circle cx="3" cy="13" r="2.4" fill="#fff" stroke="#3b3029"/><circle cx="15" cy="13" r="2.4" fill="#fff" stroke="#3b3029"/></svg>methane</span>
+      <button id="rays">Radiation: on</button>
+    </div>
+    <div class="effects" id="effects"></div>
+  </section>
+
+  <section class="panel chain">
+    <h2>What happens in the atmosphere</h2>
+    <div class="pair">
+      <div class="card"><span class="k">Carbon dioxide</span><span class="v" id="co2"></span><span class="t" id="co2t"></span></div>
+      <div class="card"><span class="k">Methane</span><span class="v" id="ch4"></span><span class="t" id="ch4t"></span></div>
+    </div>
+    <div class="link">which are greenhouse gases, so there is an</div>
+    <div class="card"><span class="k">Enhanced greenhouse effect<br><small style="font-weight:400;color:#7c6753">long wavelength radiation absorbed</small></span><span class="v" id="trap"></span><span class="t" id="trapt"></span></div>
+    <div class="link">which causes global warming</div>
+    <div class="card"><span class="k">Global temperature<br><small style="font-weight:400;color:#7c6753">compared with 1750</small></span><span class="v" id="temp"></span><span class="t" id="tempt"></span></div>
+    <div class="link">which leads to climate change (effects under the picture)</div>
+    <div class="tabs" id="tabs">
+      <button data-g="T" class="on">Temperature</button>
+      <button data-g="C">Carbon dioxide</button>
+      <button data-g="M">Methane</button>
+    </div>
+    <canvas id="graph"></canvas>
+    <button class="tog" id="models">Compare 5 climate models</button>
+    <p class="note" id="mnote" style="min-height:0"></p>
+  </section>
+</main>
+<p class="foot">Simplified teaching model. Values up to 2025 are approximate measurements; values after 2025 are illustrative, not forecasts.</p>
+
+<div class="overlay" id="tasks">
+  <div class="sheet">
+    <h2>Class tasks</h2>
+    <ol>
+      <li>Press <b>Replay from 1750</b>. Describe the trend in carbon dioxide from 1750 to 2000.</li>
+      <li>Which two activities increase carbon dioxide? Which increase methane? Use the sliders to check.</li>
+      <li>Set every activity to <b>double</b> and run to 2100. Give four effects of climate change.</li>
+      <li>Go back to today. Which way of reducing emissions makes the biggest difference by 2100?</li>
+      <li>Press <b>Compare 5 climate models</b>. Give a reason why it is difficult to produce models for future climate change.</li>
+      <li>Explain why some countries may find it difficult to reduce their greenhouse gas emissions.</li>
+    </ol>
+    <button class="btn primary" id="tasksClose">Close</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- model ---------- */
+var Y0=1750, YNOW=2025, YEND=2100;
+var CO2H=[[1750,278],[1800,283],[1850,285],[1900,296],[1950,311],[1960,317],[1980,339],[2000,370],[2010,390],[2020,414],[2025,425]];
+var CH4H=[[1750,720],[1850,800],[1900,880],[1950,1150],[1980,1570],[2000,1775],[2010,1800],[2020,1880],[2025,1930]];
+var ACTH=[[1750,0.2],[1850,0.6],[1900,1.2],[1950,2.2],[1980,3.6],[2000,4.3],[2025,5]];
+function interp(tab,y){
+  if(y<=tab[0][0]) return tab[0][1];
+  for(var i=1;i<tab.length;i++) if(y<=tab[i][0]){
+    var a=tab[i-1],b=tab[i]; return a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]);
+  }
+  return tab[tab.length-1][1];
+}
+var SQ0=Math.sqrt(720), SQN=Math.sqrt(1930);
+function teq(C,M,s){ s=s||2.0;
+  return s*Math.log2(C/280)+0.45*(s/2)*(Math.sqrt(M)-SQ0)/(SQN-SQ0); }
+function stepState(st,act,fl,s){
+  var C=st.C+0.48*act.f+0.08*act.d-(fl&&fl.affor?0.3:0)-0.002*(st.C-280);
+  var Meq=720+1210*(0.35*act.l+0.65*act.a)/5;
+  var M=st.M+(Meq-st.M)/12;
+  var T=st.T+(teq(C,M,s)-st.T)/15;
+  var S=st.S+Math.max(0,0.3*T);
+  return {C:C,M:M,T:T,S:S};
+}
+var hist=[]; (function(){
+  var st={C:278,M:720,T:0,S:0}; hist.push(st);
+  for(var y=Y0+1;y<=YNOW;y++){
+    var C=interp(CO2H,y), M=interp(CH4H,y);
+    var T=st.T+(teq(C,M)-st.T)/15;
+    st={C:C,M:M,T:T,S:st.S+Math.max(0,0.3*T)}; hist.push(st);
+  }
+})();
+function trapped(st){ return Math.max(0.2,Math.min(0.92,0.25+0.2*teq(st.C,st.M))); }
+
+/* ---------- state ---------- */
+var year=YNOW, traj=hist.slice(), act={f:5,d:5,l:5,a:5}, fl={renew:false,affor:false,recyc:false};
+var playing=false, graphVar="T", showModels=false, raysOn=true, acc=0;
+function cur(){ return traj[traj.length-1]; }
+function $(id){ return document.getElementById(id); }
+var WORDS=["none","very low","very low","low","low","today's level","high","high","very high","very high","double today's"];
+
+function advance(){
+  if(year>=YEND){ playing=false; return; }
+  year++;
+  if(year<=YNOW){
+    traj.push(hist[year-Y0]);
+    var v=interp(ACTH,year); act={f:v,d:v,l:v,a:v};
+    if(year===YNOW){ act={f:5,d:5,l:5,a:5}; playing=false; }
+  } else traj.push(stepState(cur(),act,fl));
+  if(year>=YEND) playing=false;
+}
+function goToday(){ year=YNOW; traj=hist.slice(); act={f:5,d:5,l:5,a:5};
+  fl={renew:false,affor:false,recyc:false}; playing=false; syncUI(); }
+function replay(){ year=Y0; traj=[hist[0]]; var v=ACTH[0][1]; act={f:v,d:v,l:v,a:v};
+  fl={renew:false,affor:false,recyc:false}; playing=true; syncUI(); }
+
+/* ---------- UI ---------- */
+var FX=[
+  ["Melting ice caps",function(s){return lvl(s.T,[0.4,1.2,2.2]);}],
+  ["Rising sea levels",function(s){return lvl(s.S,[10,35,60]);}],
+  ["Flooding",function(s){return lvl(s.S,[15,42,72]);}],
+  ["Extremes of weather",function(s){return lvl(s.T,[0.6,1.5,2.5]);}],
+  ["Droughts and forest fires",function(s){return lvl(s.T,[0.8,1.8,2.8]);}],
+  ["Crop failure",function(s){return lvl(s.T,[1.0,2.0,3.0]);}],
+  ["Habitat loss",function(s){return lvl(s.T+0.08*act.d,[0.6,1.6,2.6]);}]
+];
+var FXW=["little effect","starting","serious","severe"];
+function lvl(x,t){ return x<t[0]?0:x<t[1]?1:x<t[2]?2:3; }
+(function(){ var h=""; FX.forEach(function(e,i){
+  h+='<div class="fx" id="fx'+i+'"><b>'+e[0]+'</b><div class="bar"><i></i><i></i><i></i></div><small></small></div>'; });
+  $("effects").innerHTML=h; })();
+
+function trend(el,d,eps){ el.className="t "+(d>eps?"up":d<-eps?"down":"flat");
+  el.textContent=d>eps?"▲":d<-eps?"▼":"●"; }
+function syncUI(){
+  var s=cur(), past=year<YNOW;
+  $("year").textContent=year;
+  ["f","d","l","a"].forEach(function(k){
+    var el=$(k); el.disabled=past; el.value=Math.round(act[k]);
+    $(k+"v").textContent=WORDS[Math.round(act[k])];
+  });
+  ["renew","affor","recyc"].forEach(function(k){ $(k).disabled=past; $(k).classList.toggle("on",fl[k]); });
+  $("play").textContent=playing?"❚❚ Pause":"▶ Run";
+  var n=$("note");
+  if(past){ n.className="note"; n.textContent="1750 to 2025: showing what actually happened. The sliders unlock in 2025."; }
+  else if(year===YNOW){ n.className="note hot"; n.textContent="Today. Choose the levels of human activity, then press Run to model the future."; }
+  else if(year>=YEND){ n.className="note hot"; n.textContent="2100 reached. Press Back to today to try different choices."; }
+  else { n.className="note"; n.textContent="Change the sliders at any time to see the dotted prediction move."; }
+  $("co2").innerHTML=(s.C/10000).toFixed(3)+" %<small> · "+Math.round(s.C)+" ppm</small>";
+  $("ch4").innerHTML=Math.round(s.M/10)*10+"<small> parts per billion</small>";
+  $("trap").textContent=Math.round(trapped(s)*100)+" %";
+  $("temp").textContent=(s.T>=0.05?"+":"")+s.T.toFixed(1)+" °C";
+  var nx;
+  if(year<YNOW) nx=hist[year-Y0+1]; else nx=stepState(s,act,fl);
+  trend($("co2t"),nx.C-s.C,0.05); trend($("ch4t"),nx.M-s.M,1);
+  trend($("trapt"),trapped(nx)-trapped(s),0.0004); trend($("tempt"),nx.T-s.T,0.002);
+  FX.forEach(function(e,i){ var L=e[1](s), el=$("fx"+i); el.dataset.l=L; el.querySelector("small").textContent=FXW[L]; });
+  $("models").classList.toggle("on",showModels);
+  $("mnote").textContent=showModels?"Same human activity, five models, five different answers. The climate is a complex system with many variables, so it is difficult to model.":"";
+  drawGraph();
+}
+["f","d","l","a"].forEach(function(k){ $(k).addEventListener("input",function(){
+  act[k]=+this.value;
+  if(k==="f") fl.renew=false; if(k==="d") fl.affor=false; if(k==="l") fl.recyc=false;
+  syncUI(); }); });
+function tog(flag,key,onVal){ return function(){ fl[flag]=!fl[flag]; act[key]=fl[flag]?onVal:5; syncUI(); }; }
+$("renew").onclick=tog("renew","f",1);
+$("affor").onclick=tog("affor","d",0);
+$("recyc").onclick=tog("recyc","l",1);
+$("play").onclick=function(){ if(year>=YEND) return; playing=!playing; syncUI(); };
+$("plus10").onclick=function(){ playing=false; for(var i=0;i<10&&year<YEND;i++){ advance(); if(year===YNOW) break; } playing=false; syncUI(); };
+$("today").onclick=goToday;
+$("replay").onclick=replay;
+$("models").onclick=function(){ showModels=!showModels; if(showModels) setGraph("T"); syncUI(); };
+$("rays").onclick=function(){ raysOn=!raysOn; this.textContent="Radiation: "+(raysOn?"on":"off"); };
+$("tasksBtn").onclick=function(){ playing=false; syncUI(); $("tasks").classList.add("show"); };
+$("tasksClose").onclick=function(){ $("tasks").classList.remove("show"); };
+$("tasks").onclick=function(e){ if(e.target===this) this.classList.remove("show"); };
+function setGraph(g){ graphVar=g; [].forEach.call($("tabs").children,function(b){ b.classList.toggle("on",b.dataset.g===g); }); }
+$("tabs").onclick=function(e){ if(e.target.dataset.g){ setGraph(e.target.dataset.g); drawGraph(); } };
+
+/* ---------- canvas helpers ---------- */
+function fit(cv,W,H){
+  var r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  var w=Math.max(50,Math.round(r.width*d)), h=Math.round(w*H/W);
+  if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+  var c=cv.getContext("2d"); c.setTransform(w/W,0,0,w/W,0,0); return c;
+}
+
+/* ---------- graph ---------- */
+var GD={T:{lab:"Temperature change (°C)",min:-0.5,max:4.5,step:1,get:function(s){return s.T;},fmt:function(v){return v.toFixed(0);}},
+        C:{lab:"Carbon dioxide (%)",min:0.02,max:0.09,step:0.01,get:function(s){return s.C/10000;},fmt:function(v){return v.toFixed(2);}},
+        M:{lab:"Methane (parts per billion)",min:500,max:3500,step:500,get:function(s){return s.M;},fmt:function(v){return v.toFixed(0);}}};
+function project(s){ var out=[], st=cur(); for(var y=year;y<YEND;y++){ st=stepState(st,act,fl,s); out.push(st); } return out; }
+function drawGraph(){
+  var cv=$("graph"), W=360, H=240, c=fit(cv,W,H), g=GD[graphVar];
+  var L=46,R=12,T=24,B=30;
+  function X(y){ return L+(y-Y0)/(YEND-Y0)*(W-L-R); }
+  function Y(v){ return H-B-(v-g.min)/(g.max-g.min)*(H-T-B); }
+  c.clearRect(0,0,W,H);
+  c.font="11px Segoe UI,Arial"; c.fillStyle="#7c6753"; c.strokeStyle="#eadfca"; c.lineWidth=1;
+  c.textAlign="right"; c.textBaseline="middle";
+  for(var v=Math.ceil(g.min/g.step)*g.step; v<=g.max+1e-9; v+=g.step){
+    c.beginPath(); c.moveTo(L,Y(v)); c.lineTo(W-R,Y(v)); c.stroke(); c.fillText(g.fmt(v),L-5,Y(v)); }
+  c.textAlign="center"; c.textBaseline="top";
+  for(var y=1750;y<=2100;y+=50){ c.beginPath(); c.moveTo(X(y),T); c.lineTo(X(y),H-B); c.stroke(); c.fillText(y,X(y),H-B+5); }
+  c.textAlign="left"; c.fillStyle="#35261b"; c.font="bold 12px Segoe UI,Arial"; c.fillText(g.lab,L,5);
+  c.strokeStyle="#b9a88c"; c.setLineDash([3,3]); c.beginPath(); c.moveTo(X(YNOW),T); c.lineTo(X(YNOW),H-B); c.stroke(); c.setLineDash([]);
+  c.font="10px Segoe UI,Arial"; c.fillStyle="#7c6753"; c.textAlign="right"; c.fillText("today",X(YNOW)-3,T+2);
+  var s0=cur();
+  if(year>=YNOW && year<YEND){
+    if(showModels && graphVar==="T"){
+      var runs=[1.2,1.6,2.0,2.5,3.1].map(project);
+      c.fillStyle="rgba(181,86,43,.14)"; c.beginPath(); c.moveTo(X(year),Y(s0.T));
+      runs[4].forEach(function(s,i){ c.lineTo(X(year+i+1),Y(s.T)); });
+      for(var i=runs[0].length-1;i>=0;i--) c.lineTo(X(year+i+1),Y(runs[0][i].T));
+      c.closePath(); c.fill();
+      c.lineWidth=1.3; c.strokeStyle="rgba(181,86,43,.75)";
+      runs.forEach(function(r){ c.beginPath(); c.moveTo(X(year),Y(s0.T));
+        r.forEach(function(s,i){ c.lineTo(X(year+i+1),Y(s.T)); }); c.stroke(); });
+      c.fillStyle="#8f2c1a"; c.textAlign="right"; c.textBaseline="middle"; c.font="bold 10px Segoe UI,Arial";
+      var lo=runs[0][runs[0].length-1].T, hi=runs[4][runs[4].length-1].T;
+      c.fillText("+"+hi.toFixed(1),W-R-1,Y(hi)-7); c.fillText("+"+lo.toFixed(1),W-R-1,Y(lo)+8);
+    } else {
+      var p=project(); c.setLineDash([5,4]); c.lineWidth=2; c.strokeStyle="#b5562b"; c.beginPath(); c.moveTo(X(year),Y(g.get(s0)));
+      p.forEach(function(s,i){ c.lineTo(X(year+i+1),Y(g.get(s))); }); c.stroke(); c.setLineDash([]);
+    }
+  }
+  c.lineWidth=2.6; c.strokeStyle="#35261b"; c.lineJoin="round"; c.beginPath();
+  traj.forEach(function(s,i){ var x=X(Y0+i), yy=Y(g.get(s)); if(i) c.lineTo(x,yy); else c.moveTo(x,yy); }); c.stroke();
+  c.fillStyle="#b5562b"; c.beginPath(); c.arc(X(year),Y(g.get(s0)),4.5,0,7); c.fill();
+}
+
+/* ---------- scene ---------- */
+var SW=960, SH=480, mols=[], phot=[], puffs=[], glows=[], tSun=0, tPuff=0, spin=0;
+function rnd(a,b){ return a+Math.random()*(b-a); }
+function groundY(x){ return x<270?440:x<350?412-(x-270)/80*38:372; }
+function seaY(s){ return Math.max(375,402-0.35*s.S); }
+function newMol(type){ return {type:type,x:rnd(20,940),y:rnd(96,318),vx:rnd(-9,9),vy:rnd(-6,6),flash:0}; }
+function syncMols(s){
+  var nC=Math.round((s.C-200)/14), nM=Math.round(s.M/240), cC=0, cM=0;
+  mols.forEach(function(m){ if(m.type==="C") cC++; else cM++; });
+  while(cC<nC){ mols.push(newMol("C")); cC++; }
+  while(cM<nM){ mols.push(newMol("M")); cM++; }
+  for(var i=mols.length-1;i>=0&&(cC>nC||cM>nM);i--){
+    if(mols[i].type==="C"&&cC>nC){ mols.splice(i,1); cC--; }
+    else if(mols[i].type==="M"&&cM>nM){ mols.splice(i,1); cM--; }
+  }
+}
+function wavelet(c,x,y,ang,len,wl,amp,col){
+  var cs=Math.cos(ang), sn=Math.sin(ang);
+  c.strokeStyle=col; c.lineWidth=2.2; c.beginPath();
+  for(var t=0;t<=len;t+=1.5){
+    var o=Math.sin(t/wl*6.283)*amp*Math.min(1,t/5,(len-t)/5+0.2);
+    var px=x-cs*t-sn*o, py=y-sn*t+cs*o;
+    if(t) c.lineTo(px,py); else c.moveTo(px,py);
+  }
+  c.stroke();
+}
+function drawCO2(c,m){ var f=m.flash>0;
+  if(f){ c.fillStyle="rgba(226,70,40,"+(m.flash*0.45)+")"; c.beginPath(); c.arc(m.x,m.y,15,0,7); c.fill(); }
+  c.fillStyle="#b5482f"; c.beginPath(); c.arc(m.x-7,m.y,4.2,0,7); c.arc(m.x+7,m.y,4.2,0,7); c.fill();
+  c.fillStyle="#3b3029"; c.beginPath(); c.arc(m.x,m.y,4.2,0,7); c.fill(); }
+function drawCH4(c,m){
+  if(m.flash>0){ c.fillStyle="rgba(226,70,40,"+(m.flash*0.45)+")"; c.beginPath(); c.arc(m.x,m.y,15,0,7); c.fill(); }
+  c.fillStyle="#fff"; c.strokeStyle="#3b3029"; c.lineWidth=1;
+  [[-5,-5],[5,-5],[-5,5],[5,5]].forEach(function(o){ c.beginPath(); c.arc(m.x+o[0],m.y+o[1],2.5,0,7); c.fill(); c.stroke(); });
+  c.fillStyle="#3b3029"; c.beginPath(); c.arc(m.x,m.y,4.2,0,7); c.fill(); }
+function house(c,x,by){ c.fillStyle="#e9d6b4"; c.fillRect(x-10,by-14,20,14);
+  c.fillStyle="#9a4a2c"; c.beginPath(); c.moveTo(x-13,by-14); c.lineTo(x,by-25); c.lineTo(x+13,by-14); c.fill();
+  c.fillStyle="#5a3e2b"; c.fillRect(x-2.5,by-8,5,8); }
+function tree(c,x,by,state){ // 0 healthy 1 burning 2 burnt
+  c.fillStyle=state===2?"#2b221c":"#6b4a2f"; c.fillRect(x-2,by-14,4,14);
+  if(state===2){ c.strokeStyle="#2b221c"; c.lineWidth=2; c.beginPath(); c.moveTo(x,by-12); c.lineTo(x-6,by-22); c.moveTo(x,by-10); c.lineTo(x+6,by-19); c.stroke(); return; }
+  c.fillStyle="#4f7a36"; c.beginPath(); c.arc(x,by-24,10,0,7); c.arc(x-6,by-17,7,0,7); c.arc(x+6,by-17,7,0,7); c.fill();
+  if(state===1){ var k=Math.sin(spin*9+x)*2;
+    c.fillStyle="#e2582a"; c.beginPath(); c.moveTo(x-8,by-18); c.quadraticCurveTo(x-3,by-34-k,x,by-44+k); c.quadraticCurveTo(x+4,by-32,x+8,by-18); c.fill();
+    c.fillStyle="#f3b63a"; c.beginPath(); c.moveTo(x-4,by-18); c.quadraticCurveTo(x,by-28,x+1,by-34+k); c.quadraticCurveTo(x+3,by-26,x+4,by-18); c.fill(); }
+}
+function cow(c,x,by){ c.fillStyle="#fbf6ea"; c.strokeStyle="#35261b"; c.lineWidth=1;
+  c.beginPath(); c.roundRect(x-11,by-15,20,10,3); c.fill(); c.stroke();
+  c.beginPath(); c.roundRect(x+7,by-19,8,7,2); c.fill(); c.stroke();
+  c.fillStyle="#35261b"; c.fillRect(x-9,by-5,2,5); c.fillRect(x+5,by-5,2,5); c.fillRect(x-4,by-5,2,5); c.fillRect(x+1,by-5,2,5);
+  c.beginPath(); c.arc(x-3,by-11,3,0,7); c.fill(); c.beginPath(); c.arc(x+4,by-13,2,0,7); c.fill(); }
+function turbine(c,x,by){ c.strokeStyle="#f4f1ea"; c.lineWidth=3; c.beginPath(); c.moveTo(x,by); c.lineTo(x,by-52); c.stroke();
+  c.lineWidth=2.5; for(var i=0;i<3;i++){ var a=spin*2+i*2.094; c.beginPath(); c.moveTo(x,by-52); c.lineTo(x+Math.cos(a)*20,by-52+Math.sin(a)*20); c.stroke(); }
+  c.fillStyle="#f4f1ea"; c.beginPath(); c.arc(x,by-52,3,0,7); c.fill(); }
+function label(c,t,x,y){ c.fillText(t,x,y); }
+
+function tick(dt){
+  var s=cur(), q=trapped(s);
+  spin+=dt;
+  mols.forEach(function(m){ m.x+=m.vx*dt; m.y+=m.vy*dt; m.flash=Math.max(0,m.flash-dt*1.6);
+    if(m.x<16||m.x>944) m.vx*=-1; if(m.y<92||m.y>322) m.vy*=-1; });
+  if(raysOn){
+    tSun+=dt; while(tSun>0.24){ tSun-=0.24;
+      var tx=rnd(150,930); var dx=tx-78, dy=groundY(tx)-46, d=Math.hypot(dx,dy);
+      phot.push({k:"in",x:78,y:46,vx:dx/d*270,vy:dy/d*270,ty:groundY(tx)}); }
+  } else if(phot.length){ phot.length=0; }
+  for(var i=phot.length-1;i>=0;i--){ var p=phot[i]; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.k==="in"){ if(p.y>=p.ty-2){ var top=Math.min(p.ty,seaY(s)+ (p.x<300?0:99));
+        if(Math.random()<0.72){ var a=rnd(-0.42,0.42); phot[i]={k:"ir",x:p.x,y:Math.min(p.ty,p.x<270?seaY(s):p.ty)-3,vx:Math.sin(a)*150,vy:-Math.cos(a)*150,
+          trap:Math.random()<q,ya:rnd(110,305)}; } else phot.splice(i,1); } }
+    else if(p.k==="ir"){
+      if(p.trap&&p.y<=p.ya){ var best=null,bd=1e9; mols.forEach(function(m){ var dd=Math.hypot(m.x-p.x,m.y-p.y); if(dd<bd){bd=dd;best=m;} });
+        if(best){ best.flash=1; p.x=best.x; p.y=best.y; }
+        var b=rnd(-0.6,0.6); p.k="back"; p.vx=Math.sin(b)*150; p.vy=Math.cos(b)*150; }
+      else if(p.y<-30||p.x<-30||p.x>990) phot.splice(i,1); }
+    else { var gy=p.x<270?seaY(s):groundY(p.x); if(p.y>=gy-2||p.x<-10||p.x>970){ glows.push({x:p.x,y:gy,life:1}); phot.splice(i,1); } }
+  }
+  glows.forEach(function(g){ g.life-=dt*1.4; }); glows=glows.filter(function(g){return g.life>0;});
+  tPuff+=dt; if(tPuff>0.5){ tPuff=0;
+    if(Math.random()<act.f/9) puffs.push({x:rnd(838,872),y:302,t:"CO₂",life:1,smoke:true});
+    if(Math.random()<act.d/22) puffs.push({x:rnd(680,790),y:348,t:"CO₂",life:1});
+    if(Math.random()<act.a/14) puffs.push({x:rnd(490,560),y:350,t:"CH₄",life:1});
+    if(Math.random()<act.l/14) puffs.push({x:rnd(590,640),y:345,t:"CH₄",life:1}); }
+  puffs.forEach(function(p){ p.y-=22*dt; p.x+=6*dt; p.life-=dt*0.45; }); puffs=puffs.filter(function(p){return p.life>0;});
+}
+
+function drawScene(){
+  var cv=$("scene"), c=fit(cv,SW,SH), s=cur(), T=s.T, sy=seaY(s);
+  var g=c.createLinearGradient(0,0,0,372);
+  g.addColorStop(0,"#27384f"); g.addColorStop(0.16,"#5d86a8"); g.addColorStop(0.2,"#9cc3dc"); g.addColorStop(1,"#e3eff0");
+  c.fillStyle=g; c.fillRect(0,0,SW,SH);
+  var warm=Math.max(0,Math.min(0.42,T*0.095)); c.fillStyle="rgba(222,110,50,"+warm+")"; c.fillRect(0,78,SW,300);
+  // sun
+  c.fillStyle="rgba(250,214,90,.35)"; c.beginPath(); c.arc(78,46,48,0,7); c.fill();
+  c.fillStyle="#f6c93a"; c.beginPath(); c.arc(78,46,32,0,7); c.fill();
+  // space / atmosphere labels
+  c.setLineDash([6,6]); c.strokeStyle="rgba(255,255,255,.6)"; c.lineWidth=1; c.beginPath(); c.moveTo(130,78); c.lineTo(SW,78); c.stroke(); c.setLineDash([]);
+  c.font="bold 13px Segoe UI,Arial"; c.textAlign="right"; c.textBaseline="middle";
+  c.fillStyle="rgba(255,255,255,.9)"; c.fillText("SPACE",SW-12,62); c.fillStyle="rgba(53,38,27,.6)"; c.fillText("ATMOSPHERE",SW-12,94);
+  c.font="bold 34px Segoe UI,Arial"; c.fillStyle="rgba(255,255,255,.92)"; c.fillText(year,SW-12,30);
+  // storm
+  var wl=lvl(T,[0.6,1.5,2.5]);
+  if(wl>=2){ var cx=420, cy=238; c.fillStyle=wl===3?"#4b4f58":"#737984";
+    c.beginPath(); c.arc(cx-28,cy,20,0,7); c.arc(cx,cy-12,27,0,7); c.arc(cx+30,cy,22,0,7); c.arc(cx,cy+6,24,0,7); c.fill();
+    c.strokeStyle="rgba(70,100,140,.8)"; c.lineWidth=1.5; for(var r=0;r<9;r++){ var rx=cx-42+r*11, ro=(spin*120+r*23)%60; c.beginPath(); c.moveTo(rx-ro*0.2,cy+26+ro); c.lineTo(rx-ro*0.2-3,cy+38+ro); c.stroke(); }
+    if(wl===3&&Math.sin(spin*3.1)>0.82){ c.strokeStyle="#ffe45c"; c.lineWidth=3; c.beginPath(); c.moveTo(cx+4,cy+22); c.lineTo(cx-8,cy+52); c.lineTo(cx+4,cy+52); c.lineTo(cx-6,cy+86); c.stroke(); } }
+  // molecules
+  mols.forEach(function(m){ if(m.type==="C") drawCO2(c,m); else drawCH4(c,m); });
+  // land
+  c.fillStyle="#7a5a3c"; c.beginPath(); c.moveTo(0,440); c.lineTo(250,440); c.lineTo(270,412); c.lineTo(350,374); c.lineTo(SW,372); c.lineTo(SW,SH); c.lineTo(0,SH); c.fill();
+  var cl=lvl(T,[1.0,2.0,3.0]), fl2=lvl(T,[0.8,1.8,2.8]);
+  c.strokeStyle=fl2>=3?"#b79a4e":fl2===2?"#93a14a":"#6f9443"; c.lineWidth=6; c.beginPath(); c.moveTo(270,412); c.lineTo(350,374); c.lineTo(SW,372); c.stroke();
+  // houses (drawn before sea so rising water covers them)
+  house(c,322,groundY(322)); house(c,346,groundY(346));
+  // crops
+  for(var i=0;i<9;i++){ var x=388+i*10, hgt=cl===3?7:cl===2?11:14;
+    c.strokeStyle=cl===3?"#8a6a35":cl===2?"#b9a23c":"#4f8a2e"; c.lineWidth=2; c.beginPath(); c.moveTo(x,370); c.lineTo(x+(cl===3?4:0),370-hgt);
+    c.moveTo(x,370-hgt*0.5); c.lineTo(x-4,370-hgt*0.8); c.moveTo(x,370-hgt*0.6); c.lineTo(x+4,370-hgt*0.9); c.stroke(); }
+  // cows
+  var nc=Math.round(act.a/2.5); for(i=0;i<nc;i++) cow(c,498+i*22,370);
+  // landfill
+  var lh=5+act.l*3.4; c.fillStyle="#6e665c"; c.beginPath(); c.moveTo(574,372); c.quadraticCurveTo(615,372-lh*2,656,372); c.fill();
+  var cols=["#c9463a","#3e78b2","#e2c044","#f4f1ea","#4d9a5b"]; for(i=0;i<Math.round(act.l*1.6);i++){ var lx=585+(i*37%60), ly=370-((i*13)%Math.max(2,lh*0.7)); c.fillStyle=cols[i%5]; c.fillRect(lx,ly,4,3); }
+  // forest
+  var standing=fl.affor?8:Math.round(8-act.d*0.6);
+  for(i=0;i<8;i++){ var tx2=676+i*17;
+    if(i<standing){ var st=0; if(fl2===2&&i%3===1) st=1; if(fl2===3) st=(i%2?2:1); tree(c,tx2,371,st); }
+    else { c.fillStyle="#6b4a2f"; c.fillRect(tx2-3,366,6,5); } }
+  // power station + turbines
+  var active=act.f>0.5;
+  c.fillStyle="#8b8378"; c.fillRect(826,338,58,34); c.fillStyle="#6c655c"; c.fillRect(836,304,10,34); c.fillRect(862,304,10,34);
+  c.fillStyle=active?"#f3c956":"#4a443d"; for(i=0;i<4;i++) c.fillRect(832+i*13,350,7,7);
+  if(fl.renew||(year>=YNOW&&act.f<=2.5)){ turbine(c,908,372); turbine(c,942,372); }
+  // sea
+  var xs=sy>=374?270+(412-sy)/38*80:350;
+  c.fillStyle="rgba(58,116,158,.88)"; c.beginPath(); c.moveTo(0,sy); c.lineTo(xs,sy); c.lineTo(270,412); c.lineTo(250,440); c.lineTo(0,440); c.fill();
+  c.strokeStyle="rgba(255,255,255,.55)"; c.lineWidth=1.5; c.beginPath(); c.moveTo(0,sy); c.lineTo(xs,sy); c.stroke();
+  // original sea level marker
+  c.setLineDash([4,4]); c.strokeStyle="rgba(255,255,255,.75)"; c.beginPath(); c.moveTo(222,402); c.lineTo(262,402); c.stroke(); c.setLineDash([]);
+  // ice
+  var ice=Math.max(0,Math.min(100,100-28*T));
+  if(ice>2){ var iw=30+190*ice/100, ih=8+24*ice/100;
+    c.fillStyle="#cfe3ee"; c.beginPath(); c.moveTo(0,sy+7); c.lineTo(iw+6,sy+7); c.lineTo(iw,sy); c.lineTo(0,sy); c.fill();
+    c.fillStyle="#fbfdff"; c.beginPath(); c.moveTo(0,sy+1); c.lineTo(0,sy-ih); c.lineTo(iw*0.25,sy-ih*1.15); c.lineTo(iw*0.45,sy-ih*0.8); c.lineTo(iw*0.66,sy-ih*0.95); c.lineTo(iw*0.86,sy-ih*0.45); c.lineTo(iw,sy+1); c.fill(); }
+  // glows where returned radiation warms the surface
+  glows.forEach(function(gl){ c.fillStyle="rgba(226,70,40,"+(gl.life*0.5)+")"; c.beginPath(); c.ellipse(gl.x,gl.y,16,5,0,0,7); c.fill(); });
+  // emissions
+  c.textAlign="center"; c.textBaseline="middle"; c.font="bold 12px Segoe UI,Arial";
+  puffs.forEach(function(p){ if(p.smoke){ c.fillStyle="rgba(90,84,78,"+(p.life*0.5)+")"; c.beginPath(); c.arc(p.x,p.y+10,7+(1-p.life)*9,0,7); c.fill(); }
+    c.fillStyle="rgba(53,38,27,"+Math.min(1,p.life*1.4)+")"; c.fillText(p.t,p.x,p.y); });
+  // photons
+  phot.forEach(function(p){ var a=Math.atan2(p.vy,p.vx);
+    if(p.k==="in") wavelet(c,p.x,p.y,a,26,6,2.6,"#f2c21b"); else wavelet(c,p.x,p.y,a,34,17,4.2,p.k==="back"?"#e0452a":"#c2371f"); });
+  // ground labels
+  c.font="600 12.5px Segoe UI,Arial"; c.fillStyle="#f6efe2"; c.textAlign="center"; c.textBaseline="middle";
+  label(c,ice>2?"polar ice cap":"polar ice cap: melted",110,458); label(c,"coast",334,400); label(c,"crops",428,390); label(c,"cattle and rice",525,390);
+  label(c,"farming",525,405); label(c,"rotting landfill",615,390); label(c,"forest / deforestation",735,390); label(c,"burning fossil fuels",880,390);
+  c.fillStyle="#eaf3f7"; label(c,"sea level +"+Math.round(s.S)+" cm",118,426);
+}
+
+/* ---------- loop ---------- */
+var last=0;
+function frame(t){
+  var dt=Math.min(0.05,(t-last)/1000||0); last=t;
+  if(playing){ acc+=dt*(year<YNOW?16:6); var ch=false; while(acc>=1&&playing){ acc-=1; advance(); ch=true; } if(ch) syncUI(); } else acc=0;
+  syncMols(cur()); tick(dt); drawScene();
+  requestAnimationFrame(frame);
+}
+window.addEventListener("resize",drawGraph);
+syncUI(); syncMols(cur()); requestAnimationFrame(frame);
+window.__sim={advance:advance,cur:cur,hist:hist,set:function(a){act=a;},sync:syncUI,replay:replay,get year(){return year;}};
+})();
+</script>
+</body>
+</html>
