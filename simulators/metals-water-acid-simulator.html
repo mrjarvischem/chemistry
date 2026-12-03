@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metals with water and acid simulator</title>
+<style>
+:root{--cream:#f7f0e1;--card:#fffaf0;--brown:#5a3a1e;--mid:#8a6238;--line:#d9c7a6;--accent:#b5651d;--good:#2e7d4f;--bad:#b23a2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--brown);font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:18px;line-height:1.4}
+header{background:var(--brown);color:var(--cream);padding:14px 24px}
+header h1{margin:0;font-size:28px}
+header p{margin:4px 0 0;font-size:17px;opacity:.9}
+main{max-width:1400px;margin:0 auto;padding:16px}
+.benches{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.benches{grid-template-columns:1fr}}
+.card{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px}
+h2{margin:0 0 8px;font-size:22px}
+h3{margin:0 0 6px;font-size:19px}
+.lbl{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--mid);margin:8px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-weight:600;color:var(--brown);background:#efe2c6;border:2px solid var(--mid);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:#e6d4ae}
+button.on{background:var(--brown);color:var(--cream)}
+button.go{background:var(--accent);color:#fff;border-color:var(--brown);font-size:20px;padding:8px 18px}
+button:disabled{opacity:.45;cursor:default}
+canvas{display:block;width:100%;height:auto;background:#fdf8ec;border:2px solid var(--line);border-radius:10px;margin:10px 0}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-weight:600;margin-left:6px}
+label.chk input{width:20px;height:20px}
+.status{min-height:28px;font-weight:700;font-size:19px}
+.reveal{margin-top:8px;padding:10px 12px;background:#fbf1d9;border-left:6px solid var(--accent);border-radius:6px;display:none;font-size:20px}
+.reveal.show{display:block}
+.reveal small{display:block;font-size:15px;color:var(--mid);margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{border:2px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#efe2c6}
+td.empty{color:#b9a888;font-style:italic}
+.lower{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-top:16px}
+@media(max-width:900px){.lower{grid-template-columns:1fr}}
+.series{display:none;margin-top:10px}
+.series.show{display:block}
+.series ol{margin:6px 0;padding:0;list-style:none}
+.series li{padding:5px 10px;margin:3px 0;border-radius:6px;background:#efe2c6;font-weight:700}
+.series li.marker{background:none;border:2px dashed var(--mid);font-weight:600;color:var(--mid)}
+.series .arrow{font-size:15px;color:var(--mid);font-weight:700}
+.general{font-size:20px;font-weight:700;margin:4px 0}
+.q{margin:10px 0 14px}
+.q p{margin:0 0 6px;font-weight:700}
+.q button{margin:3px 6px 3px 0;font-weight:500}
+.q button.right{background:var(--good);color:#fff;border-color:var(--good)}
+.q button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.q .fb{font-weight:700;min-height:24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Metals with water and acid</h1>
+  <p>Pick a metal and a liquid for each beaker, add the metal, and compare what you see.</p>
+</header>
+<main>
+  <div class="benches" id="benches"></div>
+
+  <div class="lower">
+    <div class="card">
+      <h2>Results table</h2>
+      <p style="margin:0 0 8px">Fills in as you test each metal.</p>
+      <table id="results"></table>
+    </div>
+    <div class="card">
+      <h2>General equations</h2>
+      <p class="general">metal + water → metal hydroxide + hydrogen</p>
+      <p class="general">metal + acid → salt + hydrogen</p>
+      <p style="margin:6px 0">Hydrochloric acid makes <b>chlorides</b>. Sulfuric acid makes <b>sulfates</b>.</p>
+      <button id="seriesBtn">Show reactivity series</button>
+      <div class="series" id="series">
+        <div class="arrow">▲ most reactive</div>
+        <ol>
+          <li>Potassium</li><li>Sodium</li><li>Lithium</li><li>Calcium</li><li>Magnesium</li>
+          <li class="marker">(carbon)</li>
+          <li>Zinc</li><li>Iron</li>
+          <li class="marker">(hydrogen)</li>
+          <li>Copper</li>
+        </ol>
+        <div class="arrow">▼ least reactive</div>
+        <p style="margin:6px 0 0;font-size:16px">Metals below hydrogen do not react with dilute acids.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Quick check</h2>
+    <div id="quiz"></div>
+  </div>
+</main>
+
+<script>
+"use strict";
+// ---------- data ----------
+const METALS = [
+  {id:"Ca",name:"Calcium",  col:"#b4b2aa",shape:"lump"},
+  {id:"Cu",name:"Copper",   col:"#c5743a",shape:"lump"},
+  {id:"Fe",name:"Iron",     col:"#6d6f74",shape:"nail"},
+  {id:"Li",name:"Lithium",  col:"#c3c6cc",shape:"float"},
+  {id:"Mg",name:"Magnesium",col:"#d2d5da",shape:"ribbon"},
+  {id:"K", name:"Potassium",col:"#bfc2c9",shape:"float"},
+  {id:"Na",name:"Sodium",   col:"#c9ccd2",shape:"float"},
+  {id:"Zn",name:"Zinc",     col:"#9aa3ad",shape:"lump"}
+];
+const LIQUIDS = [
+  {id:"water",name:"Water",short:"Water"},
+  {id:"hcl",  name:"Dilute hydrochloric acid",short:"Dilute HCl"},
+  {id:"h2so4",name:"Dilute sulfuric acid",short:"Dilute H₂SO₄"}
+];
+const DANGER = {blocked:true, short:"Too dangerous to try",
+  obs:"Not done in school. The reaction is explosive."};
+function alk(name,sym,acidName,saltName,saltF,two){
+  // alkali metal + acid entries (blocked, but equations still available)
+  return Object.assign({}, DANGER, {
+    word:`${name} + ${acidName} → ${saltName} + hydrogen`,
+    sym: two ? `2${sym}(s) + H₂SO₄(aq) → ${saltF}(aq) + H₂(g)` : `2${sym}(s) + 2HCl(aq) → 2${saltF}(aq) + H₂(g)`
+  });
+}
+const NONE_W = {rate:0, short:"No reaction", obs:"No bubbles. The metal does not change.", word:"No reaction", sym:"No reaction"};
+const R = {
+ water:{
+  K:{rate:10,dur:7,ends:true,dT:6,alkali:true,flame:true,speed:230,short:"Very fast – lilac flame",
+     obs:"Floats and melts into a ball. Whizzes around the surface. Fizzes violently and burns with a lilac flame. Disappears in seconds.",
+     word:"potassium + water → potassium hydroxide + hydrogen", sym:"2K(s) + 2H₂O(l) → 2KOH(aq) + H₂(g)"},
+  Na:{rate:8,dur:12,ends:true,dT:5,alkali:true,speed:150,short:"Fast fizzing, moves around",
+     obs:"Floats and melts into a silvery ball. Moves quickly around the surface. Fizzes rapidly, then disappears.",
+     word:"sodium + water → sodium hydroxide + hydrogen", sym:"2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)"},
+  Li:{rate:5,dur:24,ends:true,dT:4,alkali:true,speed:45,short:"Steady fizzing, floats",
+     obs:"Floats on the water. Fizzes steadily and moves slowly. Gets smaller until it disappears.",
+     word:"lithium + water → lithium hydroxide + hydrogen", sym:"2Li(s) + 2H₂O(l) → 2LiOH(aq) + H₂(g)"},
+  Ca:{rate:4,dur:32,ends:true,dT:10,alkali:true,cloud:true,short:"Fizzes, water goes cloudy",
+     obs:"Sinks. Fizzes quite quickly. The water turns cloudy white and gets warm.",
+     word:"calcium + water → calcium hydroxide + hydrogen", sym:"Ca(s) + 2H₂O(l) → Ca(OH)₂(aq) + H₂(g)"},
+  Mg:{rate:0.07,dur:1e9,dT:0,short:"Very slow – a few bubbles",
+     obs:"Almost nothing seems to happen. A few tiny bubbles form very slowly. It would take days to collect any gas.",
+     word:"magnesium + water → magnesium hydroxide + hydrogen (very slow)", sym:"Mg(s) + 2H₂O(l) → Mg(OH)₂(aq) + H₂(g)"},
+  Zn:NONE_W,
+  Fe:Object.assign({},NONE_W,{obs:"No bubbles. (Iron slowly rusts over days if air is present too.)"}),
+  Cu:NONE_W
+ },
+ hcl:{
+  K:alk("potassium","K","hydrochloric acid","potassium chloride","KCl"),
+  Na:alk("sodium","Na","hydrochloric acid","sodium chloride","NaCl"),
+  Li:alk("lithium","Li","hydrochloric acid","lithium chloride","LiCl"),
+  Ca:{rate:10,dur:9,ends:true,shrink:1,dT:28,short:"Very fast fizzing, gets hot",
+     obs:"Fizzes very violently. The tube gets hot. The calcium disappears quickly.",
+     word:"calcium + hydrochloric acid → calcium chloride + hydrogen", sym:"Ca(s) + 2HCl(aq) → CaCl₂(aq) + H₂(g)"},
+  Mg:{rate:7,dur:16,ends:true,shrink:1,dT:20,short:"Fast fizzing, gets warm",
+     obs:"Fizzes rapidly. The acid gets warm. The magnesium ribbon gets smaller and disappears.",
+     word:"magnesium + hydrochloric acid → magnesium chloride + hydrogen", sym:"Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g)"},
+  Zn:{rate:2.6,dur:90,shrink:.5,dT:7,short:"Steady fizzing",
+     obs:"Fizzes steadily. A slow stream of bubbles. The zinc slowly gets smaller.",
+     word:"zinc + hydrochloric acid → zinc chloride + hydrogen", sym:"Zn(s) + 2HCl(aq) → ZnCl₂(aq) + H₂(g)"},
+  Fe:{rate:0.9,dur:160,shrink:.25,dT:3,short:"Slow fizzing",
+     obs:"Fizzes slowly. Only a few bubbles at a time.",
+     word:"iron + hydrochloric acid → iron(II) chloride + hydrogen", sym:"Fe(s) + 2HCl(aq) → FeCl₂(aq) + H₂(g)"},
+  Cu:{rate:0,short:"No reaction",obs:"No bubbles. The copper does not change. Copper is less reactive than hydrogen.",word:"No reaction",sym:"No reaction"}
+ },
+ h2so4:{
+  K:alk("potassium","K","sulfuric acid","potassium sulfate","K₂SO₄",true),
+  Na:alk("sodium","Na","sulfuric acid","sodium sulfate","Na₂SO₄",true),
+  Li:alk("lithium","Li","sulfuric acid","lithium sulfate","Li₂SO₄",true),
+  Ca:{rate:8,dur:14,fade:true,shrink:.35,dT:10,cloud:true,short:"Fizzes fast, then slows",
+     obs:"Fizzes fast at first, then slows down. A white solid (calcium sulfate) forms and coats the metal.",
+     word:"calcium + sulfuric acid → calcium sulfate + hydrogen", sym:"Ca(s) + H₂SO₄(aq) → CaSO₄(s) + H₂(g)"},
+  Mg:{rate:7,dur:16,ends:true,shrink:1,dT:20,short:"Fast fizzing, gets warm",
+     obs:"Fizzes rapidly. The acid gets warm. The magnesium ribbon gets smaller and disappears.",
+     word:"magnesium + sulfuric acid → magnesium sulfate + hydrogen", sym:"Mg(s) + H₂SO₄(aq) → MgSO₄(aq) + H₂(g)"},
+  Zn:{rate:2.6,dur:90,shrink:.5,dT:7,short:"Steady fizzing",
+     obs:"Fizzes steadily. A slow stream of bubbles. The zinc slowly gets smaller.",
+     word:"zinc + sulfuric acid → zinc sulfate + hydrogen", sym:"Zn(s) + H₂SO₄(aq) → ZnSO₄(aq) + H₂(g)"},
+  Fe:{rate:0.9,dur:160,shrink:.25,dT:3,short:"Slow fizzing",
+     obs:"Fizzes slowly. Only a few bubbles at a time.",
+     word:"iron + sulfuric acid → iron(II) sulfate + hydrogen", sym:"Fe(s) + H₂SO₄(aq) → FeSO₄(aq) + H₂(g)"},
+  Cu:{rate:0,short:"No reaction",obs:"No bubbles. The copper does not change. Copper is less reactive than hydrogen.",word:"No reaction",sym:"No reaction"}
+ }
+};
+const results = {}; // results[liquid][metal] = short
+const metalById = id => METALS.find(m=>m.id===id);
+
+// ---------- results table ----------
+function renderResults(){
+  const t = document.getElementById("results");
+  let h = "<tr><th>Metal</th>" + LIQUIDS.map(l=>`<th>${l.short}</th>`).join("") + "</tr>";
+  for(const m of METALS){
+    h += `<tr><td><b>${m.name}</b></td>` + LIQUIDS.map(l=>{
+      const v = results[l.id] && results[l.id][m.id];
+      return v ? `<td>${v}</td>` : `<td class="empty">not tested</td>`;
+    }).join("") + "</tr>";
+  }
+  t.innerHTML = h;
+}
+
+// ---------- bench ----------
+const W=460,H=380, BL=110,BR=330,BT=105,BB=350,SURF=185;
+function lerp(a,b,t){return a+(b-a)*t}
+function mix(c1,c2,t){return `rgb(${c1.map((v,i)=>Math.round(lerp(v,c2[i],t))).join(",")})`}
+
+class Bench{
+  constructor(label, metal, liquid){
+    this.metal=metal; this.liquid=liquid; this.indicator=false;
+    this.el=document.createElement("section"); this.el.className="card";
+    this.el.innerHTML=`
+      <h2>Beaker ${label}</h2>
+      <div class="lbl">Metal</div><div class="row metals"></div>
+      <div class="lbl">Liquid</div><div class="row liquids"></div>
+      <label class="chk" style="margin:8px 0 0"><input type="checkbox"> Add universal indicator</label>
+      <canvas width="${W}" height="${H}"></canvas>
+      <div class="row">
+        <button class="go add">Add metal</button>
+        <button class="test">Test gas with lit splint</button>
+        <button class="reset">Reset</button>
+      </div>
+      <div class="status"></div>
+      <div class="row" style="margin-top:8px">
+        <button data-r="obs">Show observations</button>
+        <button data-r="word">Show word equation</button>
+        <button data-r="sym">Show symbol equation</button>
+      </div>
+      <div class="reveal" data-p="obs"></div>
+      <div class="reveal" data-p="word"></div>
+      <div class="reveal" data-p="sym"></div>`;
+    const q=s=>this.el.querySelector(s);
+    this.cv=q("canvas"); this.ctx=this.cv.getContext("2d"); this.statusEl=q(".status");
+    const mrow=q(".metals"), lrow=q(".liquids");
+    METALS.forEach(m=>{const b=document.createElement("button");b.textContent=m.name;b.dataset.id=m.id;
+      b.onclick=()=>{this.metal=m.id;this.reset()};mrow.appendChild(b)});
+    LIQUIDS.forEach(l=>{const b=document.createElement("button");b.textContent=l.name;b.dataset.id=l.id;
+      b.onclick=()=>{this.liquid=l.id;this.reset()};lrow.appendChild(b)});
+    q("input").onchange=e=>{this.indicator=e.target.checked};
+    q(".add").onclick=()=>this.add();
+    q(".test").onclick=()=>this.testGas();
+    q(".reset").onclick=()=>this.reset();
+    this.el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{
+      const p=this.el.querySelector(`[data-p="${b.dataset.r}"]`); p.classList.toggle("show");
+    });
+    this.reset();
+  }
+  get rx(){return R[this.liquid][this.metal]}
+  reset(){
+    this.added=false; this.t=0; this.prog=0; this.done=false; this.bubbles=[]; this.acc=0; this.test=null;
+    this.px=220; this.vx=0; this.dropY=40; this.gas=0;
+    this.statusEl.textContent=""; this.statusEl.style.color="";
+    this.el.querySelectorAll(".metals button").forEach(b=>b.classList.toggle("on",b.dataset.id===this.metal));
+    this.el.querySelectorAll(".liquids button").forEach(b=>b.classList.toggle("on",b.dataset.id===this.liquid));
+    this.el.querySelector(".add").disabled=false;
+    this.el.querySelectorAll(".reveal").forEach(p=>p.classList.remove("show"));
+    const r=this.rx;
+    this.el.querySelector('[data-p="obs"]').textContent=r.obs;
+    this.el.querySelector('[data-p="word"]').textContent=r.word;
+    const symP=this.el.querySelector('[data-p="sym"]');
+    symP.textContent=r.sym;
+    if(/→/.test(r.sym) && /(^|\s)2[A-Z]/.test(r.sym)){
+      const s=document.createElement("small"); s.textContent="The coefficient (big number) 2 balances the equation."; symP.appendChild(s);
+    }
+  }
+  add(){
+    if(this.added) return;
+    this.added=true; this.el.querySelector(".add").disabled=true;
+    const r=this.rx;
+    (results[this.liquid] ||= {})[this.metal]=r.short; renderResults();
+    if(r.blocked){this.statusEl.textContent="⚠ Too dangerous – not done in school."; this.statusEl.style.color="var(--bad)"; return}
+    this.statusEl.textContent = r.rate>0 ? "Reacting…" : "Nothing seems to happen.";
+    const m=metalById(this.metal);
+    this.targetY = m.shape==="float" ? SURF : BB-14;
+  }
+  testGas(){
+    if(this.test) return;
+    const r=this.rx;
+    if(!this.added || r.blocked){this.statusEl.textContent="Add a metal first."; return}
+    let kind="none";
+    if(r.rate>=0.5 && this.gas>3) kind="pop";
+    else if(r.rate>0) kind="little";
+    this.test={t:0,kind};
+    this.statusEl.style.color="";
+    this.statusEl.textContent = kind==="pop" ? "Squeaky pop! The gas is hydrogen."
+      : kind==="little" ? "Not enough gas collected yet to test."
+      : "No gas made. The splint just keeps burning.";
+  }
+  step(dt){
+    if(this.test){this.test.t+=dt; if(this.test.t>2.6) this.test=null}
+    if(!this.added || this.rx.blocked) return;
+    const r=this.rx, m=metalById(this.metal);
+    // drop in
+    if(this.dropY<this.targetY){this.dropY=Math.min(this.targetY,this.dropY+420*dt); return}
+    if(this.done) {this.moveBubbles(dt); return}
+    this.t+=dt;
+    if(r.rate>0){
+      this.prog=Math.min(1,this.t/r.dur);
+      let rate=r.rate;
+      if(r.fade) rate*=Math.max(0.03,1-this.prog);
+      this.gas+=rate*dt;
+      if(m.shape==="float"){
+        // skitter around the surface
+        if(Math.random()<dt*4) this.vx=(Math.random()*2-1)*r.speed;
+        this.px+=this.vx*dt;
+        if(this.px<140){this.px=140;this.vx=Math.abs(this.vx)}
+        if(this.px>270){this.px=270;this.vx=-Math.abs(this.vx)}
+      }
+      this.acc+=rate*4.5*dt;
+      while(this.acc>=1 && this.bubbles.length<450){
+        this.acc-=1;
+        if(m.shape==="float"){
+          const a=Math.random()*Math.PI*2, sp=30+Math.random()*60;
+          this.bubbles.push({x:this.px+(Math.random()*24-12),y:SURF-2,vx:Math.cos(a)*sp,vy:-Math.abs(Math.sin(a))*sp*.7,r:1.5+Math.random()*2.5,life:.5,fizz:true});
+        }else{
+          this.bubbles.push({x:this.px+(Math.random()*44-22),y:BB-18-Math.random()*8,vx:0,vy:-(60+Math.random()*70),r:1.5+Math.random()*3.5,ph:Math.random()*6});
+        }
+      }
+      if(this.acc>=1) this.acc=0;
+      if(r.ends && this.prog>=1){this.done=true; this.statusEl.textContent="Finished – all the metal has reacted."}
+    }
+    this.moveBubbles(dt);
+  }
+  moveBubbles(dt){
+    for(const b of this.bubbles){
+      if(b.fizz){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=160*dt;b.life-=dt}
+      else{b.y+=b.vy*dt;b.x+=Math.sin(b.ph+b.y*.05)*12*dt}
+    }
+    this.bubbles=this.bubbles.filter(b=>b.fizz? b.life>0 : b.y>SURF+2);
+  }
+  draw(){
+    const c=this.ctx, r=this.rx, m=metalById(this.metal);
+    c.clearRect(0,0,W,H);
+    // bench
+    c.fillStyle="#c9a877"; c.fillRect(0,BB+6,W,H-BB-6);
+    // liquid
+    const reacted=this.added&&!r.blocked?this.prog:0;
+    let col;
+    if(this.indicator){
+      if(this.liquid==="water") col=mix([110,190,90],[120,75,190], r.alkali?Math.min(1,reacted*1.6):0);
+      else col="rgb(224,84,62)";
+    }else col="rgb(196,224,240)";
+    c.globalAlpha=this.indicator?.8:.7; c.fillStyle=col;
+    c.beginPath(); c.moveTo(BL+3,SURF); c.lineTo(BR-3,SURF); c.lineTo(BR-3,BB-14);
+    c.quadraticCurveTo(BR-3,BB-3,BR-14,BB-3); c.lineTo(BL+14,BB-3); c.quadraticCurveTo(BL+3,BB-3,BL+3,BB-14); c.closePath(); c.fill();
+    if(r.cloud && reacted>0){c.globalAlpha=Math.min(.6,reacted*.7); c.fillStyle="#fff"; c.fill()}
+    c.globalAlpha=1;
+    // thermometer (in the liquid)
+    const temp=20+(r.dT||0)*Math.sin(Math.min(1,reacted)*Math.PI/2)*(this.added&&!r.blocked?1:0);
+    const tx=306, tTop=60, tBot=318;
+    c.fillStyle="#fff"; c.strokeStyle="#7a6a55"; c.lineWidth=2;
+    c.beginPath(); c.roundRect(tx-5,tTop,10,tBot-tTop,5); c.fill(); c.stroke();
+    const fh=(tBot-tTop-10)*((temp-10)/50);
+    c.fillStyle="#d0362b"; c.fillRect(tx-2,tBot-fh,4,fh);
+    c.beginPath(); c.arc(tx,tBot+4,8,0,7); c.fill(); c.stroke();
+    // bubbles
+    c.strokeStyle="rgba(255,255,255,.95)"; c.fillStyle="rgba(255,255,255,.55)"; c.lineWidth=1.3;
+    for(const b of this.bubbles){c.beginPath(); c.arc(b.x,b.y,b.r,0,7); c.fill(); c.stroke()}
+    // metal piece
+    if(this.added && !r.blocked && !(this.done&&r.ends)){
+      const y=this.dropY, k=r.rate>0 ? (m.shape==="float" ? Math.sqrt(1-this.prog*.97) : 1-this.prog*(r.shrink||0)) : 1;
+      c.fillStyle=m.col; c.strokeStyle="#4a4a4a"; c.lineWidth=1.5;
+      if(m.shape==="float"){
+        const rad=13*k;
+        if(r.flame && y>=SURF){ // lilac flame
+          for(let i=0;i<3;i++){
+            const fhh=(26+Math.random()*16)*k+6, fw=(9-i*2)*k+3;
+            c.fillStyle=["rgba(190,140,255,.55)","rgba(215,180,255,.7)","rgba(255,240,255,.85)"][i];
+            c.beginPath(); c.moveTo(this.px-fw,y-rad*.6);
+            c.quadraticCurveTo(this.px-fw*.6,y-fhh*.6,this.px+(Math.random()*6-3),y-rad-fhh*(1-i*.25));
+            c.quadraticCurveTo(this.px+fw*.6,y-fhh*.6,this.px+fw,y-rad*.6); c.fill();
+          }
+          c.fillStyle=m.col;
+        }
+        c.beginPath();
+        if(this.metal==="Li") c.roundRect(this.px-rad,y-rad*.8,rad*2,rad*1.5,4);
+        else c.arc(this.px,y-rad*.25,rad,0,7);
+        c.fill(); c.stroke();
+        c.fillStyle="rgba(255,255,255,.6)"; c.beginPath(); c.arc(this.px-rad*.35,y-rad*.55,rad*.25,0,7); c.fill();
+      }else if(m.shape==="ribbon"){
+        c.beginPath(); c.roundRect(this.px-30*k,y-5,60*k,7,2); c.fill(); c.stroke();
+      }else if(m.shape==="nail"){
+        c.beginPath(); c.roundRect(this.px-30*k,y-4,60*k,6,2); c.fill(); c.stroke();
+        c.beginPath(); c.roundRect(this.px-34*k,y-8,6,14,2); c.fill(); c.stroke();
+      }else{
+        const s=k;
+        c.beginPath(); c.moveTo(this.px-20*s,y+2); c.lineTo(this.px-14*s,y-14*s); c.lineTo(this.px+4*s,y-18*s);
+        c.lineTo(this.px+20*s,y-8*s); c.lineTo(this.px+18*s,y+2); c.closePath(); c.fill(); c.stroke();
+      }
+    }
+    // beaker outline
+    c.strokeStyle="#5b6770"; c.lineWidth=3; c.lineJoin="round";
+    c.beginPath(); c.moveTo(BL-8,BT-4); c.lineTo(BL,BT); c.lineTo(BL,BB-14); c.quadraticCurveTo(BL,BB,BL+14,BB);
+    c.lineTo(BR-14,BB); c.quadraticCurveTo(BR,BB,BR,BB-14); c.lineTo(BR,BT); c.lineTo(BR+8,BT-4); c.stroke();
+    // labels
+    c.fillStyle="#5a3a1e"; c.font="bold 18px Segoe UI, Arial"; c.textAlign="left";
+    c.fillText(`${m.name} + ${LIQUIDS.find(l=>l.id===this.liquid).name.toLowerCase()}`,12,26);
+    c.font="16px Segoe UI, Arial";
+    c.fillText(`Time: ${Math.floor(this.t)} s`,12,50);
+    c.textAlign="right"; c.font="bold 18px Segoe UI, Arial";
+    c.fillText(`${temp.toFixed(0)} °C`,W-70,50);
+    if(this.indicator){c.font="14px Segoe UI, Arial"; c.fillText("+ universal indicator",W-12,H-8)}
+    c.textAlign="left";
+    // blocked warning
+    if(this.added && r.blocked){
+      c.fillStyle="rgba(255,244,240,.95)"; c.strokeStyle="#b23a2e"; c.lineWidth=4;
+      c.beginPath(); c.roundRect(50,130,360,130,12); c.fill(); c.stroke();
+      c.fillStyle="#b23a2e"; c.textAlign="center"; c.font="bold 26px Segoe UI, Arial";
+      c.fillText("⚠ TOO DANGEROUS",230,178);
+      c.font="18px Segoe UI, Arial"; c.fillStyle="#5a3a1e";
+      c.fillText(`${m.name} reacts explosively with acid.`,230,210);
+      c.fillText("This is never done in school.",230,236);
+      c.textAlign="left";
+    }
+    // splint test
+    if(this.test){
+      const tt=this.test.t, tipX=lerp(40,215,Math.min(1,tt/.6)), tipY=lerp(40,96,Math.min(1,tt/.6));
+      c.strokeStyle="#a9773f"; c.lineWidth=6; c.lineCap="round";
+      c.beginPath(); c.moveTo(tipX-110,tipY-50); c.lineTo(tipX,tipY); c.stroke(); c.lineCap="butt";
+      c.fillStyle="#f6b21a"; c.beginPath(); c.ellipse(tipX+2,tipY-9+Math.random()*2,5,11,0,0,7); c.fill();
+      c.fillStyle="#fff3b0"; c.beginPath(); c.ellipse(tipX+2,tipY-6,2.5,5,0,0,7); c.fill();
+      if(this.test.kind==="pop" && tt>.6 && tt<1.9){
+        const s=1+Math.sin((tt-.6)*8)*.08;
+        c.save(); c.translate(225,84); c.scale(s,s);
+        c.fillStyle="#ffd84a"; c.strokeStyle="#b5651d"; c.lineWidth=3; c.beginPath();
+        for(let i=0;i<20;i++){const a=i*Math.PI/10, rr=i%2?34:62; c.lineTo(Math.cos(a)*rr*1.3,Math.sin(a)*rr*.8)}
+        c.closePath(); c.fill(); c.stroke();
+        c.fillStyle="#b23a2e"; c.font="bold 30px Segoe UI, Arial"; c.textAlign="center"; c.fillText("POP!",0,11);
+        c.restore(); c.textAlign="left";
+      }
+    }
+  }
+}
+
+const benches=[new Bench("A","Mg","water"), new Bench("B","Mg","hcl")];
+benches.forEach(b=>document.getElementById("benches").appendChild(b.el));
+renderResults();
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  for(const b of benches){b.step(dt); b.draw()}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+document.getElementById("seriesBtn").onclick=e=>{
+  const s=document.getElementById("series"); s.classList.toggle("show");
+  e.target.textContent=s.classList.contains("show")?"Hide reactivity series":"Show reactivity series";
+};
+
+// ---------- quiz ----------
+const QUIZ=[
+ ["Which gas is made when a metal reacts with water or with an acid?",["Oxygen","Hydrogen","Carbon dioxide","Chlorine"],1],
+ ["Complete the equation: metal + water → ?",["metal oxide + water","salt + hydrogen","metal hydroxide + hydrogen","metal chloride + oxygen"],2],
+ ["Which metal does NOT react with dilute hydrochloric acid?",["Zinc","Iron","Magnesium","Copper"],3],
+ ["What is the salt made when magnesium reacts with hydrochloric acid?",["Magnesium chloride","Magnesium sulfate","Magnesium hydroxide","Magnesium oxide"],0],
+ ["What is the salt made when zinc reacts with sulfuric acid?",["Zinc chloride","Zinc sulfate","Zinc hydroxide","Zinc sulfide"],1],
+ ["Universal indicator turns purple when sodium reacts with water. Why?",["An acid is made","Hydrogen is purple","An alkali (sodium hydroxide) is made","The water gets hot"],2],
+ ["How do you test for hydrogen?",["Glowing splint relights","Lit splint gives a squeaky pop","Limewater turns cloudy","Damp litmus paper is bleached"],1]
+];
+const quiz=document.getElementById("quiz");
+QUIZ.forEach(([text,opts,ans],i)=>{
+  const d=document.createElement("div"); d.className="q";
+  d.innerHTML=`<p>${i+1}. ${text}</p>`;
+  const fb=document.createElement("div"); fb.className="fb";
+  opts.forEach((o,j)=>{
+    const b=document.createElement("button"); b.textContent=o;
+    b.onclick=()=>{
+      d.querySelectorAll("button").forEach(x=>x.classList.remove("right","wrong"));
+      b.classList.add(j===ans?"right":"wrong");
+      fb.textContent=j===ans?"✓ Correct":"✗ Try again"; fb.style.color=j===ans?"var(--good)":"var(--bad)";
+    };
+    d.appendChild(b);
+  });
+  d.appendChild(fb); quiz.appendChild(d);
+});
+</script>
+</body>
+</html>
