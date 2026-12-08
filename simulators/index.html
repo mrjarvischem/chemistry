@@ -81,6 +81,17 @@ const ENERGY = { title:"Reaction energy simulator", kind:"Simulator", desc:"Bond
 const TIMELINE = { title:"Atomic model timeline", kind:"Simulator", desc:"Seven runnable experiments from Dalton to Chadwick, including Thomson's cathode rays, alpha scattering, Bohr's line spectrum and Schrödinger's electron cloud, each with the model before and after.", href:"atomic-model-timeline.html" };
 const PERIODIC = { title:"Periodic table reactions", kind:"Simulator", desc:"Animated observations and equations for Group 1 and Group 7 at GCSE, then Group 2, Group 7, Period 3 elements and Period 3 oxides at A-level. Run one reaction or compare a whole group side by side, and hide the observations so the class can predict first.", href:"periodic-reactions-simulator.html" };
 const RESOURCES = {
+  year9: {
+    chemistry: [
+      { topic:"Acids and alkalis", items:[
+        { title:"Neutralisation lab", kind:"Simulator", desc:"Three parts for the projector: add acid or alkali from a burette and watch the pH probe, universal indicator and pH graph change with different volumes and concentrations; see the H in hydrochloric or sulfuric acid replaced by a metal or ammonium to name the salt; and test everyday substances to compare a colour estimate with a pH probe reading.", href:"neutralisation-lab.html" },
+      ]}
+    ],
+    physics: [
+    ],
+    biology: [
+    ]
+  },
   gcse: {
     chemistry: [
       { topic:"Atomic structure and bonding", items:[
@@ -220,7 +231,7 @@ const RESOURCES = {
   }
 };
 const SUBJECTS = { biology:"Biology", chemistry:"Chemistry", physics:"Physics" };
-const LEVELS = [["gcse","GCSE"],["alevel","A-level"]];
+const LEVELS = [["year9","Year 9"],["gcse","GCSE"],["alevel","A-level"]];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let subject = "chemistry", level = "alevel";
 function show(){
@@ -235,14 +246,14 @@ function show(){
     '<section class="subject" data-subject="' + subject + '"><div class="subject-head"><h2>' + SUBJECTS[subject] + '</h2>' +
     '<div class="level-switch" role="tablist" aria-label="Level">' + LEVELS.map(([id, name]) =>
       '<button class="level-btn" type="button" role="tab" data-level="' + id + '" aria-selected="' + (id === level) + '">' + name + ' (' + count(id) + ')</button>').join("") + '</div>' +
-    '<span class="count">' + n + (n === 1 ? ' resource' : ' resources') + '</span></div>' + topics.map(topic).join("") + '</section>';
+    '<span class="count">' + n + (n === 1 ? ' resource' : ' resources') + '</span></div>' + (topics.map(topic).join("") || '<p class="empty" style="margin-bottom:22px">Nothing here yet.</p>') + '</section>';
   document.querySelectorAll(".level-btn").forEach(b => b.onclick = () => { level = b.dataset.level; show(); });
   try{ history.replaceState(null, "", "#" + subject + "-" + level); }catch(e){}
 }
 document.querySelectorAll(".subject-btn").forEach(b => b.onclick = () => { subject = b.dataset.subject; show(); });
 (() => { const h = location.hash.slice(1).split("-");
-  if (SUBJECTS[h[0]]) { subject = h[0]; if (h[1] === "gcse" || h[1] === "alevel") level = h[1]; }
-  else if (h[0] === "gcse" || h[0] === "alevel") level = h[0];
+  if (SUBJECTS[h[0]]) { subject = h[0]; if (RESOURCES[h[1]]) level = h[1]; }
+  else if (RESOURCES[h[0]]) level = h[0];
   show(); })();
 </script>
 </body>
