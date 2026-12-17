@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reactivity of Metals Simulator</title>
+<style>
+/* Layout idea: cream page, dark bench stage on the left, observations on the right, class results table across the bottom. */
+:root{
+  --paper:#f6efe1; --card:#fffaf0; --ink:#3b2a1c; --soft:#7a634d; --line:#dccfb8;
+  --brown:#6b4423; --brown-d:#4f3118; --accent:#a8541f; --stage:#26211d;
+  --font:"Gill Sans","Gill Sans MT",Calibri,"Trebuchet MS",Verdana,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);font-size:18px;line-height:1.45}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:0 0 12px;color:var(--brown-d);text-wrap:balance}
+h1 small{display:block;font-size:.95rem;font-weight:400;color:var(--soft)}
+h2{font-size:1.25rem;margin:0;color:var(--brown-d)}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,td[tabindex]:focus-visible{outline:3px solid #e2a23b;outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--brown);margin-bottom:14px}
+.tabs button{border:2px solid var(--line);border-bottom:0;background:#ece1cc;padding:9px 16px;border-radius:9px 9px 0 0;font-weight:600;color:var(--soft)}
+.tabs button[aria-pressed="true"]{background:var(--brown);border-color:var(--brown);color:#fff8ea}
+.main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.setup{margin:4px 0 10px;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:10px 0}
+.lab{font-weight:700;color:var(--brown-d);min-width:74px}
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pills button{border:1.5px solid var(--line);background:#fff;padding:6px 13px;border-radius:999px}
+.pills button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.stage{background:var(--stage);border-radius:10px;overflow:hidden;line-height:0}
+canvas{display:block;width:100%}
+.act{border:0;background:var(--brown);color:#fff8ea;padding:10px 16px;border-radius:9px;font-weight:600}
+.act:hover:not(:disabled){background:var(--brown-d)}
+.act:disabled{opacity:.38;cursor:not-allowed}
+.act.ghost{background:transparent;color:var(--brown);border:2px solid var(--brown)}
+label.chk{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-select:none}
+label.chk input{width:18px;height:18px;accent-color:var(--accent)}
+select{padding:5px 8px;border:1.5px solid var(--line);border-radius:7px;background:#fff}
+.card{border:1.5px solid var(--line);border-left:6px solid var(--accent);border-radius:9px;padding:10px 12px;background:#fff}
+.card h3{margin:0 0 6px;font-size:1.1rem;color:var(--brown-d)}
+.card ul{margin:0;padding-left:20px}
+.eq{margin-top:8px;padding:7px 10px;background:#f4ead6;border-radius:7px}
+.wait{color:var(--soft);font-style:italic;margin:0}
+.hideObs .card ul{display:none}
+.hideEq .eq{display:none}
+details{margin-top:12px;border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:8px 12px}
+summary{cursor:pointer;font-weight:700;color:var(--brown-d)}
+details p{margin:8px 0 2px}
+.results{margin-top:16px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;background:#fff;font-variant-numeric:tabular-nums}
+th,td{border:1.5px solid var(--line);padding:8px 10px;text-align:center;vertical-align:middle}
+th{background:#ece1cc;color:var(--brown-d)}
+td.l,th.l{text-align:left}
+td.obs{text-align:left;font-size:.95rem}
+td.pick{cursor:pointer}
+td.sel{box-shadow:inset 0 0 0 3px var(--accent)}
+.chg{display:block;font-weight:700;color:var(--accent)}
+.big{font-size:1.15rem;font-weight:700}
+.order{margin:12px 0 0;padding:10px 14px;background:#fff;border:2px solid var(--accent);border-radius:9px;font-size:1.1rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Reactivity of Metals Simulator<small>Year 9: use observations and temperature changes to put metals in order of reactivity</small></h1>
+  <nav class="tabs" id="tabs" aria-label="Experiment"></nav>
+  <div class="main">
+    <section class="panel">
+      <h2 id="title"></h2>
+      <p class="setup" id="setup"></p>
+      <div class="row"><span class="lab">Metal</span><div class="pills" id="metals"></div></div>
+      <div class="row" id="solRow"><span class="lab">Solution</span><div class="pills" id="sols"></div></div>
+      <div class="stage" id="stage"><canvas id="cv" aria-label="Animated apparatus"></canvas></div>
+      <div class="row">
+        <button class="act" id="go"></button>
+        <button class="act ghost" id="again">Reset this test</button>
+      </div>
+    </section>
+    <section class="panel" id="info">
+      <div class="row" style="margin-top:0">
+        <h2 style="flex:1">What you see</h2>
+        <label class="chk"><input type="checkbox" id="showObs" checked> Observations</label>
+        <label class="chk"><input type="checkbox" id="showEq" checked> Word equation</label>
+      </div>
+      <div id="card"></div>
+      <details><summary>What does this show?</summary><p id="why"></p></details>
+    </section>
+  </div>
+  <section class="panel results">
+    <div class="row" style="margin-top:0">
+      <h2 style="flex:1">Results table</h2>
+      <label id="precWrap">Thermometer reads to the nearest <select id="prec"><option value="1">1 °C</option><option value="0.1">0.1 °C</option></select></label>
+    </div>
+    <div class="scroll" id="table"></div>
+    <div class="row">
+      <button class="act" id="revChange">Show temperature changes</button>
+      <button class="act" id="revOrder">Show order of reactivity</button>
+      <button class="act ghost" id="fill">Fill in all results</button>
+      <button class="act ghost" id="clear">Clear results</button>
+    </div>
+    <p class="order" id="order" hidden></p>
+  </section>
+</div>
+<script>
+"use strict";
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a===undefined?(c[3]===undefined?1:c[3]):a})`;
+const lerp=(a,b,p)=>a+(b-a)*p, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const al=c=>c[3]===undefined?1:c[3];
+const mixC=(a,b,p)=>[lerp(a[0],b[0],p),lerp(a[1],b[1],p),lerp(a[2],b[2],p),lerp(al(a),al(b),p)];
+const hash=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
+const fr=x=>x-Math.floor(x);
+const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+const FONT='"Gill Sans","Gill Sans MT",Calibri,"Trebuchet MS",Verdana,sans-serif';
+const GLASS='rgba(235,240,245,.65)';
+const CL=[190,215,235,.3],GREEN=[165,205,140,.55],BLUE=[55,140,225,.72],WHITE=[250,250,248];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* ---------- data ---------- */
+const heat=d=>d>=15?'The beaker feels hot':d>=6?'The beaker feels warm':d>0?'The beaker feels slightly warm':'No temperature change';
+const ACID=[
+ {n:'Calcium',col:[170,172,176],dT:28,fizz:1,use:1,dur:8,obs:['Fizzes very quickly: lots of bubbles','The calcium disappears quickly'],salt:'calcium chloride'},
+ {n:'Magnesium',col:[195,200,206],dT:21,fizz:.75,use:1,dur:9,obs:['Fizzes quickly','The magnesium gets smaller and disappears'],salt:'magnesium chloride'},
+ {n:'Zinc',col:[150,156,166],dT:9,fizz:.38,use:.5,dur:10,obs:['Fizzes steadily','The zinc slowly gets smaller'],salt:'zinc chloride'},
+ {n:'Iron',col:[95,95,102],dT:4,fizz:.13,use:.15,dur:11,liq1:GREEN,obs:['A few bubbles form slowly','The solution slowly turns pale green'],salt:'iron chloride'},
+ {n:'Copper',col:[196,108,62],dT:0,fizz:0,use:0,dur:7,obs:['No bubbles','The copper sinks to the bottom and stays the same'],salt:null}];
+ACID.forEach(m=>{m.obs=m.obs.concat(heat(m.dT));m.eq=m.salt?m.n.toLowerCase()+' + hydrochloric acid → '+m.salt+' + hydrogen':'No reaction';m.liq0=CL;});
+
+const OXY=[
+ {n:'Magnesium',shape:'strip',col:[195,200,206],prod:WHITE,flame:[255,255,240],fl:1,smoke:.6,dur:8,obs:['Catches fire quickly','Burns with a very bright white flame','A white powder is left'],eq:'magnesium + oxygen → magnesium oxide'},
+ {n:'Zinc',shape:'powder',col:[150,156,166],hot:[240,220,90],prod:WHITE,flame:[150,235,205],fl:.55,smoke:.25,dur:9,obs:['Burns steadily with a blue-green flame','The solid left is yellow when hot and white when cool'],eq:'zinc + oxygen → zinc oxide'},
+ {n:'Iron',shape:'wool',col:[120,122,128],prod:[58,58,64],glow:[255,150,50],gl:.8,spark:1,dur:9,obs:['Does not burn with a flame','Glows orange and gives off sparks','A black solid is left'],eq:'iron + oxygen → iron oxide'},
+ {n:'Copper',shape:'strip',col:[200,110,62],prod:[36,32,30],glow:[220,70,40],gl:.25,dur:10,obs:['No flame and no sparks','The surface slowly turns black'],eq:'copper + oxygen → copper oxide'},
+ {n:'Gold',shape:'strip',col:[226,186,70],prod:[226,186,70],dur:8,obs:['No change at all','The gold stays shiny'],eq:'No reaction'}];
+
+const DM=[{n:'Magnesium',col:[195,200,206],solid:'grey'},{n:'Zinc',col:[150,156,166],solid:'grey'},{n:'Iron',col:[80,80,88],solid:'dark grey'},{n:'Copper',col:[196,108,62],solid:'pink-brown'}];
+const DS=[{n:'magnesium sulfate',col:CL,c:'colourless'},{n:'zinc sulfate',col:CL,c:'colourless'},{n:'iron sulfate',col:GREEN,c:'pale green'},{n:'copper sulfate',col:BLUE,c:'blue'}];
+const DT=[[0,14,17,24],[0,0,3,10],[0,0,0,7],[0,0,0,0]];
+function dispDef(m,s){
+  const M=DM[m],S=DS[s],d=DT[m][s],E=DS[m],P=DM[s];
+  if(!d)return {n:M.n,col:M.col,liq0:S.col,dT:0,fizz:0,use:0,dur:7,obs:['No change','The '+M.n.toLowerCase()+' sinks to the bottom','No temperature change'],eq:'No reaction'};
+  return {n:M.n,col:M.col,liq0:S.col,liq1:E.col,solid:P.col,dT:d,fizz:0,use:.25,dur:10,
+    obs:[S.c==E.c?'The solution stays '+S.c:'The '+S.c+' solution turns '+E.c,'A '+P.solid+' solid forms: '+P.n.toLowerCase(),heat(d)],
+    eq:M.n.toLowerCase()+' + '+S.n+' → '+E.n+' + '+P.n.toLowerCase()};
+}
+const TABS=[
+ {id:'acid',t:'Metals with acid',h:'Metals with dilute hydrochloric acid',setup:'A spatula of each metal powder is added to 25 cm³ of acid. Record the start temperature and the highest temperature.',go:'Add the metal to the acid',
+  why:'The more reactive the metal, the faster it fizzes and the bigger the temperature rise. A metal that does not react gives no bubbles and no temperature change.',order:['calcium','magnesium','zinc','iron','copper']},
+ {id:'oxy',t:'Metals with oxygen',h:'Heating metals in air',setup:'Each metal is held in a Bunsen flame so that it can react with the oxygen in the air. Record what you see.',go:'Heat the metal',
+  why:'The more reactive the metal, the more easily it burns and the brighter the flame. The least reactive metals only change colour on the surface, or do not change at all.',order:['magnesium','zinc','iron','copper','gold']},
+ {id:'disp',t:'Displacement reactions',h:'Metals with metal sulfate solutions',setup:'A spatula of metal powder is added to 25 cm³ of a metal sulfate solution. Record the start temperature and the highest temperature.',go:'Add the metal to the solution',
+  why:'A more reactive metal displaces (pushes out) a less reactive metal from its compound, and the temperature rises. The bigger the difference in reactivity, the bigger the temperature rise. If the metal added is less reactive, nothing happens.',order:['magnesium','zinc','iron','copper']}];
+
+/* ---------- state ---------- */
+const st={tab:0,m:0,s:3,run:null,done:null,prec:1,show:{},order:{},res:{acid:{},oxy:{},disp:{}}};
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d');
+const now=()=>performance.now()/1000;
+const tab=()=>TABS[st.tab];
+const key=()=>tab().id=='disp'?st.m+'-'+st.s:''+st.m;
+const def=(m=st.m,s=st.s)=>tab().id=='acid'?ACID[m]:tab().id=='oxy'?OXY[m]:dispDef(m,s);
+const metals=()=>tab().id=='acid'?ACID:tab().id=='oxy'?OXY:DM;
+const rnd=x=>st.prec==1?Math.round(x):Math.round(x*10)/10;
+const fmt=x=>st.prec==1?''+Math.round(x):x.toFixed(1);
+function sample(d){return {start:19+Math.random()*3,dT:d.dT?d.dT*(1+(Math.random()-.5)*.08):0};}
+function vals(r){const a=rnd(r.start),d=rnd(r.dT);return {a,b:a+d,d};}
+
+/* ---------- drawing ---------- */
+function flame(c,x,y,s,col,t,seed=0){
+  if(s<1)return;c.save();c.globalCompositeOperation='lighter';
+  const g=c.createRadialGradient(x,y-s*.45,0,x,y-s*.45,s*1.5);g.addColorStop(0,rgba(col,.4));g.addColorStop(1,rgba(col,0));c.fillStyle=g;c.fillRect(x-s*1.6,y-s*2,s*3.2,s*3.2);
+  for(let k=0;k<3;k++){const q=1-k*.28,w=s*.36*q*(1+.08*Math.sin(t*13+k*2+seed)),h=s*q*(1+.1*Math.sin(t*17+k+seed*3)),sw=Math.sin(t*9+seed+k)*s*.05;
+    c.beginPath();c.moveTo(x-w,y);c.bezierCurveTo(x-w,y-h*.5,x+sw-w*.2,y-h*.75,x+sw,y-h);c.bezierCurveTo(x+sw+w*.2,y-h*.75,x+w,y-h*.5,x+w,y);c.quadraticCurveTo(x,y+w*.5,x-w,y);
+    c.fillStyle=k==2?'rgba(255,255,255,.6)':rgba(col,k?.6:.45);c.fill();}
+  c.restore();
+}
+function text(c,s,x,y,size=14,col='rgba(240,228,205,.85)',align='center',w=''){c.fillStyle=col;c.font=w+size+'px '+FONT;c.textAlign=align;c.fillText(s,x,y);}
+const rise=p=>p<.75?ease(p/.75):1-.07*((p-.75)/.25);
+
+function drawBeaker(c,d,r,p,t,on){
+  const ep=on?ease(Math.min(1,p*1.2)):0,liq=mixC(d.liq0,d.liq1||d.liq0,ep),T=r?r.start+r.dT*(on?rise(p):0):null;
+  c.fillStyle=rgba(liq);c.fillRect(132,200,196,148);
+  if(on){
+    const amt=Math.min(1,p*5)*(1-d.use*ep),col=mixC(d.col,d.solid||d.col,d.solid?ease(Math.min(1,p*1.5)):0);
+    if(amt>.02){c.fillStyle=rgba(col,1);c.beginPath();c.moveTo(140,348);for(let x=140;x<=320;x+=9){const k=1-Math.abs(x-230)/110;c.lineTo(x,348-(4+15*k)*amt-hash(x)*4*amt);}c.lineTo(320,348);c.fill();}
+    if(p<.22)for(let i=0;i<22;i++){const ph=fr(p*4.5+hash(i));c.fillStyle=rgba(d.col,1);c.beginPath();c.arc(200+hash(i+1)*60,150+ph*190,2.4,0,7);c.fill();}
+    const live=p<.8?1:Math.max(.15,(1-p)/.2),n=d.fizz*55*live*(d.use>=1&&p>=1?0:1);
+    for(let i=0;i<n;i++){const ph=fr(t*(.5+hash(i)*.6)+hash(i+2));c.beginPath();c.arc(150+hash(i+4)*160+Math.sin(t*3+i)*2,lerp(340,203,ph),1.5+hash(i)*2.6,0,7);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.2;c.stroke();}
+  }else{
+    c.strokeStyle='#9aa0a8';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(60,88);c.lineTo(190,128);c.stroke();
+    c.fillStyle='#9aa0a8';c.beginPath();c.ellipse(204,132,20,7,.3,0,7);c.fill();
+    c.fillStyle=rgba(d.col,1);for(let i=0;i<16;i++){c.beginPath();c.arc(190+hash(i)*28,128+hash(i+3)*5-(1-Math.abs(hash(i)-.5)*2)*5,2.6,0,7);c.fill();}
+    text(c,d.n.toLowerCase()+' powder',110,70,14);
+  }
+  c.strokeStyle=GLASS;c.lineWidth=3;c.lineJoin='round';c.beginPath();c.moveTo(122,128);c.lineTo(130,136);c.lineTo(130,340);c.quadraticCurveTo(130,350,140,350);c.lineTo(320,350);c.quadraticCurveTo(330,350,330,340);c.lineTo(330,136);c.lineTo(338,128);c.stroke();
+  c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=1;c.beginPath();c.moveTo(132,200);c.lineTo(328,200);c.stroke();
+  // thermometer
+  const x=292,y0=46,y1=318,ty=v=>lerp(300,70,clamp((v-10)/50));
+  c.fillStyle='rgba(240,244,248,.16)';c.strokeStyle=GLASS;c.lineWidth=2;c.beginPath();c.roundRect(x-7,y0,14,y1-y0,7);c.fill();c.stroke();
+  c.fillStyle='#e0352b';c.beginPath();c.arc(x,y1+2,10,0,7);c.fill();
+  if(T!==null)c.fillRect(x-3,ty(T),6,y1-ty(T));
+  for(let v=10;v<=60;v+=5){c.strokeStyle='rgba(240,228,205,.8)';c.lineWidth=1;c.beginPath();c.moveTo(x+8,ty(v));c.lineTo(x+(v%10?13:18),ty(v));c.stroke();if(v%10==0&&ty(v)<190)text(c,''+v,x+22,ty(v)+4,12,undefined,'left');}
+  // digital display
+  c.fillStyle='#10160f';c.strokeStyle='#8a8f96';c.lineWidth=3;c.beginPath();c.roundRect(368,150,172,84,10);c.fill();c.stroke();
+  text(c,'TEMPERATURE',454,172,12,'rgba(150,230,150,.75)');
+  text(c,(T===null?'--':fmt(rnd(T)))+' °C',454,216,36,'#9cf59c','center','700 ');
+  text(c,st.tabDef.liquid,230,378,15,'#f3e9d6');
+}
+
+function drawBunsen(c,d,p,t,on){
+  const x=250,sy=176,burning=on&&p>.14&&p<.8,e=!on?0:p<.14?0:p<.25?(p-.14)/.11:p<.7?1:p<.8?(.8-p)/.1:0;
+  c.fillStyle='#8a8f96';c.fillRect(x-9,252,18,88);c.fillRect(x-40,340,80,10);c.fillRect(x-60,318,46,6);
+  if(!on||p<.86)flame(c,x,252,62,[70,130,255],t,2);
+  const hot=on?(p<.14?p/.14:p<.8?1:Math.max(0,1-(p-.8)/.2)):0;
+  let col=on?mixC(d.col,d.prod,ease(clamp((p-.14)/.6))):d.col;
+  if(d.hot&&on)col=mixC(col,d.hot,hot*clamp((p-.14)/.3));
+  c.strokeStyle='#9aa0a8';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(470,96);c.lineTo(292,sy-2);c.moveTo(478,112);c.lineTo(292,sy+6);c.stroke();
+  if(d.shape=='wool'){c.strokeStyle=rgba(col,1);c.lineWidth=1.8;for(let i=0;i<46;i++){c.beginPath();c.arc(215+hash(i)*74,sy-10+hash(i+7)*24,5+hash(i+2)*8,hash(i+1)*6,hash(i+1)*6+3.8);c.stroke();}}
+  else if(d.shape=='powder'){c.fillStyle='#9aa0a8';c.beginPath();c.ellipse(250,sy+8,46,9,0,0,7);c.fill();c.fillStyle=rgba(col,1);for(let i=0;i<40;i++){c.beginPath();c.arc(214+hash(i)*72,sy+4-(1-Math.abs(hash(i)-.5)*2)*9+hash(i+5)*3,3.2,0,7);c.fill();}}
+  else{c.fillStyle=rgba(col,1);c.beginPath();c.roundRect(206,sy-6,90,12,3);c.fill();if(d.n=='Gold'||!on){c.fillStyle='rgba(255,255,255,.35)';c.fillRect(212,sy-4,78,3);}}
+  if(d.gl&&on){c.save();c.globalCompositeOperation='lighter';const R=30+70*d.gl,g=c.createRadialGradient(x,sy,0,x,sy,R);g.addColorStop(0,rgba(d.glow,.95*d.gl*hot*(.85+.15*Math.sin(t*11))));g.addColorStop(1,rgba(d.glow,0));c.fillStyle=g;c.fillRect(x-R,sy-R,R*2,R*2);c.restore();}
+  if(d.fl&&e>0){flame(c,x,sy,d.fl*120*e,d.flame,t);}
+  if(d.smoke&&burning)for(let i=0;i<d.smoke*26;i++){const ph=fr(t*.35*(.6+hash(i)*.7)+hash(i+50));c.beginPath();c.arc(x+(hash(i+9)-.5)*90*(.25+ph),sy-30-ph*130,10*(.5+ph),0,7);c.fillStyle=rgba(WHITE,.3*(1-ph)*Math.min(1,ph*6));c.fill();}
+  if(d.spark&&burning){c.save();c.globalCompositeOperation='lighter';c.strokeStyle='rgba(255,220,150,.95)';c.lineWidth=1.5;for(let i=0;i<22;i++){const k=t*2.6+hash(i)*5,ph=fr(k),ang=hash(i+Math.floor(k)*7)*6.283,dd=ph*80;c.globalAlpha=1-ph;c.beginPath();c.moveTo(x+Math.cos(ang)*dd*.75,sy+Math.sin(ang)*dd*.75+ph*ph*20);c.lineTo(x+Math.cos(ang)*dd,sy+Math.sin(ang)*dd+ph*ph*20);c.stroke();}c.restore();}
+  text(c,!on?d.n.toLowerCase()+' held in tongs':p<.14?'heating…':p<.8?'':p<1?'cooling…':'after heating',250,385,15,'#f3e9d6');
+  text(c,'Bunsen burner',170,312,12,undefined,'right');
+}
+
+function layout(){const W=$('stage').clientWidth,dpr=window.devicePixelRatio||1,sc=Math.min(W/560,1.35);st.g={W,sc,H:400*sc,ox:(W-560*sc)/2,dpr};cv.width=Math.round(W*dpr);cv.height=Math.round(400*sc*dpr);cv.style.height=400*sc+'px';}
+function frame(){
+  const g=st.g,t=now(),d=def();let p=st.done?1:0,on=!!st.done,r=st.done||st.idle;
+  if(st.run){p=clamp((t-st.run.t0)/d.dur);on=true;r=st.run.r;}
+  cx.setTransform(g.dpr,0,0,g.dpr,0,0);cx.fillStyle='#26211d';cx.fillRect(0,0,g.W,g.H);
+  cx.save();cx.translate(g.ox,0);cx.scale(g.sc,g.sc);
+  st.tabDef={liquid:tab().id=='acid'?'dilute hydrochloric acid':DS[st.s].n+' solution'};
+  if(tab().id=='oxy')drawBunsen(cx,d,p,t,on);else drawBeaker(cx,d,r,p,t,on);
+  cx.restore();
+  if(st.run&&p>=1){st.done=st.run.r;st.res[tab().id][key()]=st.run.r;st.run=null;render();}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interface ---------- */
+function pills(el,items,active,fn){el.innerHTML='';items.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x;b.setAttribute('aria-pressed',i===active);b.onclick=()=>fn(i);el.appendChild(b);});}
+function pick(){st.run=null;st.done=null;st.idle=sample(def());render();}
+function render(){
+  const T=tab(),d=def(),id=T.id,res=st.res[id];
+  pills($('tabs'),TABS.map(x=>x.t),st.tab,i=>{st.tab=i;st.m=0;st.s=3;pick();});
+  pills($('metals'),metals().map(x=>x.n),st.m,i=>{st.m=i;pick();});
+  $('solRow').hidden=id!='disp';
+  if(id=='disp')pills($('sols'),DS.map(x=>cap(x.n)),st.s,i=>{st.s=i;pick();});
+  $('title').textContent=T.h;$('setup').textContent=T.setup;$('why').textContent=T.why;
+  $('go').textContent=T.go;$('go').disabled=!!st.run||!!st.done;
+  $('card').innerHTML='<article class="card"><h3>'+d.n+(id=='disp'?' + '+DS[st.s].n:'')+'</h3>'+(st.done?'<ul>'+d.obs.map(o=>'<li>'+o+'</li>').join('')+'</ul><div class="eq">'+d.eq+'</div>':'<p class="wait">'+(st.run?'Watch carefully…':'Run the test to see what happens.')+'</p>')+'</article>';
+  // results table
+  const show=st.show[id],chg=v=>show?'<span class="chg">'+(v.d>0?'+':'')+fmt(v.d)+'</span>':'';
+  let h='';
+  if(id=='acid'){
+    h='<table><tr><th class="l">Metal</th><th>Start temperature (°C)</th><th>Highest temperature (°C)</th><th>Temperature change (°C)</th><th class="l">Observations</th></tr>';
+    ACID.forEach((m,i)=>{const r=res[i],v=r&&vals(r);h+='<tr><td class="l pick'+(i==st.m?' sel':'')+'" data-m="'+i+'" tabindex="0"><b>'+m.n+'</b></td><td class="big">'+(r?fmt(v.a):'')+'</td><td class="big">'+(r?fmt(v.b):'')+'</td><td class="big">'+(r?(show?chg(v):'?'):'')+'</td><td class="obs">'+(r&&$('showObs').checked?m.obs.join('. ')+'.':'')+'</td></tr>';});
+  }else if(id=='oxy'){
+    h='<table><tr><th class="l">Metal</th><th class="l">Observations when heated in air</th></tr>';
+    OXY.forEach((m,i)=>{h+='<tr><td class="l pick'+(i==st.m?' sel':'')+'" data-m="'+i+'" tabindex="0"><b>'+m.n+'</b></td><td class="obs">'+(res[i]&&$('showObs').checked?m.obs.join('. ')+'.':res[i]?'Tested':'')+'</td></tr>';});
+  }else{
+    h='<table><tr><th class="l">Metal added</th>'+DS.map(s=>'<th>'+cap(s.n)+'</th>').join('')+'</tr>';
+    DM.forEach((m,i)=>{h+='<tr><th class="l">'+m.n+'</th>';DS.forEach((s,j)=>{const r=res[i+'-'+j],v=r&&vals(r);h+='<td class="pick'+(i==st.m&&j==st.s?' sel':'')+'" data-m="'+i+'" data-s="'+j+'" tabindex="0">'+(r?'<span class="big">'+fmt(v.a)+' → '+fmt(v.b)+'</span>'+chg(v):'&nbsp;')+'</td>';});h+='</tr>';});
+    h+='</table><p class="setup" style="margin:6px 0 0">Each box shows start temperature → highest temperature, in °C. Click a box to choose that test.';
+  }
+  $('table').innerHTML=h+(id=='disp'?'</p>':'</table>');
+  $('table').querySelectorAll('.pick').forEach(td=>{const f=()=>{st.m=+td.dataset.m;if(td.dataset.s!==undefined)st.s=+td.dataset.s;pick();};td.onclick=f;td.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();f();}};});
+  $('revChange').hidden=$('precWrap').hidden=id=='oxy';
+  $('revChange').textContent=(show?'Hide':'Show')+' temperature changes';
+  $('revOrder').textContent=(st.order[id]?'Hide':'Show')+' order of reactivity';
+  $('order').hidden=!st.order[id];
+  $('order').innerHTML='<b>Most reactive</b> → '+T.order.join(' → ')+' → <b>least reactive</b>';
+}
+$('go').onclick=()=>{if(st.run||st.done)return;st.run={t0:now(),r:st.idle};render();};
+$('again').onclick=pick;
+$('revChange').onclick=()=>{st.show[tab().id]=!st.show[tab().id];render();};
+$('revOrder').onclick=()=>{st.order[tab().id]=!st.order[tab().id];render();};
+$('fill').onclick=()=>{const id=tab().id,res=st.res[id];
+  if(id=='disp')DM.forEach((m,i)=>DS.forEach((s,j)=>{if(!res[i+'-'+j])res[i+'-'+j]=sample(dispDef(i,j));}));
+  else metals().forEach((m,i)=>{if(!res[i])res[i]=sample(m);});render();};
+$('clear').onclick=()=>{st.res[tab().id]={};st.show[tab().id]=false;st.order[tab().id]=false;pick();};
+$('prec').onchange=e=>{st.prec=+e.target.value;render();};
+$('showObs').onchange=e=>{$('info').classList.toggle('hideObs',!e.target.checked);render();};
+$('showEq').onchange=e=>$('info').classList.toggle('hideEq',!e.target.checked);
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,120);});
+st.tabDef={liquid:''};layout();pick();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
