@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halogenoalkane bond enthalpies</title>
+<meta name="claude:search" content="An interactive chemistry simulator for A-level teaching. Build methane, ethane or propane, swap hydrogens for fluorine, chlorine, bromine or iodine, and see the bond dissociation enthalpy of every remaining C–H bond change on a displayed formula, a comparison plot and a halomethane trend chart. Also called a bond enthalpy explorer or C–H bond strength simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: controls strip on top, molecule as the centrepiece, evidence (plot, trend, explanation) beside and below. */
+:root{--bg:#f4f5f8;--surface:#ffffff;--ink:#1b2130;--muted:#5b6475;--line:#d8dce5;--accent:#b3213a;--weak:#d4500f;--strong:#1c68c9;
+--cF:#e0b21c;--cCl:#2e9e4f;--cBr:#a5482b;--cI:#7a4fb5;--cC:#2b303b;--cCt:#ffffff;--tF:#a67c00;
+--display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#13161c;--surface:#1c2029;--ink:#e9ecf2;--muted:#9ba4b6;--line:#333a49;--accent:#ff6f86;--weak:#ff8b4d;--strong:#6dacff;--cC:#cfd5e1;--cCt:#15181e;--tF:#e0b21c;--cBr:#cf6a48;--cI:#a584e0;--cCl:#45b866}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#13161c;--surface:#1c2029;--ink:#e9ecf2;--muted:#9ba4b6;--line:#333a49;--accent:#ff6f86;--weak:#ff8b4d;--strong:#6dacff;--cC:#cfd5e1;--cCt:#15181e;--tF:#e0b21c;--cBr:#cf6a48;--cI:#a584e0;--cCl:#45b866}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
+main{max-width:1240px;margin:0 auto;padding:20px 20px 40px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h2{font-size:1.05rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--strong);outline-offset:2px}
+sub{font-size:.72em;line-height:0}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.hide .secret{visibility:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">
+
+<style>
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font-size:1.7rem;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);max-width:62ch}
+header .lvl{color:var(--accent);font-weight:600;font-size:.85rem;text-transform:uppercase;letter-spacing:.06em}
+</style>
+<header>
+  <h1>Halogenoalkane bond enthalpies</h1>
+  <span class="lvl">A-level chemistry</span>
+  <p>Swap hydrogens for halogens and see what happens to the enthalpy of each C–H bond that is left.</p>
+</header>
+
+<style>
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:6px}
+.ctl>span{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:var(--surface);border:1.5px solid var(--line);border-radius:9px;padding:7px 13px;font-weight:500;min-height:40px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{color:#15181e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{color:#15181e}}
+.brush button{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px}
+.brush i{width:26px;height:26px;border-radius:50%;display:inline-block;border:1.5px solid var(--line)}
+.brush button[aria-pressed="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.presets button{padding:5px 10px;min-height:34px;font-size:.92rem}
+.plain{background:none;border:1.5px solid var(--line);border-radius:9px;padding:7px 13px;min-height:40px}
+</style>
+<section class="card controls" aria-label="Controls">
+  <div class="ctl"><span>1. Alkane</span>
+    <div class="seg" id="alk">
+      <button data-n="1">Methane</button><button data-n="2">Ethane</button><button data-n="3">Propane</button>
+    </div>
+  </div>
+  <div class="ctl"><span>2. Pick an atom, then click a position on the molecule</span>
+    <div class="seg brush" id="brush">
+      <button data-b="H"><i style="background:var(--surface)"></i>H</button>
+      <button data-b="F"><i style="background:var(--cF)"></i>F</button>
+      <button data-b="Cl"><i style="background:var(--cCl)"></i>Cl</button>
+      <button data-b="Br"><i style="background:var(--cBr)"></i>Br</button>
+      <button data-b="I"><i style="background:var(--cI)"></i>I</button>
+    </div>
+  </div>
+  <div class="ctl"><span>Or start from</span>
+    <div class="seg presets" id="presets"></div>
+  </div>
+  <div class="ctl" style="flex-direction:row;gap:8px;margin-left:auto">
+    <button class="plain" id="hideBtn" aria-pressed="false">Hide values</button>
+    <button class="plain" id="resetBtn">Reset</button>
+  </div>
+</section>
+
+<style>
+.work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+.molhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+#formula{font-family:var(--display);font-size:1.6rem;font-weight:700}
+#mname{color:var(--muted)}
+#mol{width:100%;height:auto;display:block;margin-top:4px}
+#mol text{font-family:var(--body);fill:var(--ink)}
+#mol .atom{cursor:pointer}
+#mol .atom:hover circle,#mol .atom:focus-visible circle{stroke:var(--ink);stroke-width:3}
+#mol .bondhit{cursor:pointer}
+#mol .bv{font-size:17px;font-weight:600}
+#mol .xv{font-size:14px;fill:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;color:var(--muted);margin-top:6px}
+.legend b{display:inline-block;width:26px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
+</style>
+<div class="work">
+<section class="card" aria-label="Molecule">
+  <div class="molhead"><span id="formula"></span><span id="mname"></span></div>
+  <svg id="mol" viewBox="0 0 760 400" role="group" aria-label="Displayed formula. Click an atom to swap it."></svg>
+  <div class="legend">
+    <span><b style="background:var(--weak)"></b>C–H weaker than in the plain alkane</span>
+    <span><b style="background:var(--strong)"></b>C–H stronger</span>
+    <span><b style="background:var(--muted)"></b>unchanged, or a C–halogen bond</span>
+    <span>Numbers are bond enthalpies in kJ mol<sup>−1</sup>. Click a C–H bond to break it.</span>
+  </div>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+#eqn{font-size:1.15rem;font-weight:500;margin:8px 0 2px}
+#eqn .dh{color:var(--accent);font-weight:600;white-space:nowrap}
+#why{margin:8px 0 0;padding-left:18px}
+#why li{margin:4px 0}
+#verdict{font-weight:600;margin:6px 0 0}
+</style>
+<div class="side">
+<section class="card" aria-live="polite">
+  <h2>Breaking the selected C–H bond</h2>
+  <div id="eqn"></div>
+  <p id="verdict" class="secret"></p>
+  <ul id="why" class="secret"></ul>
+</section>
+
+<style>
+.rows{display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:8px 12px;align-items:center;margin-top:10px}
+.rows .lab{font-weight:500;background:none;border:0;padding:3px 6px;border-radius:7px;text-align:left}
+.rows .lab[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+.track{position:relative;height:26px;border-bottom:1px solid var(--line)}
+.track .ref{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed var(--muted);opacity:.55}
+.track .par{position:absolute;top:8px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--muted);background:var(--surface)}
+.track .bar{position:absolute;top:11.5px;height:3px}
+.track .dot{position:absolute;top:5px;width:16px;height:16px;margin-left:-8px;border-radius:50%}
+.rows .val{white-space:nowrap;font-weight:600}
+.rows .val small{font-weight:400;color:var(--muted)}
+.axis{position:relative;height:34px;font-size:.78rem;color:var(--muted)}
+.axis span{position:absolute;top:0;transform:translateX(-50%)}
+.axis em{position:absolute;top:16px;transform:translateX(-50%);font-style:normal;white-space:nowrap;font-weight:600}
+.pnote{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+</style>
+<section class="card">
+  <h2>C–H bonds in this molecule</h2>
+  <div class="rows" id="rows"></div>
+  <p class="pnote">Hollow circle: the same position in the plain alkane. Filled dot: this molecule. Dashed lines: 412, the mean C–H value used in exam calculations, and 439, methane.</p>
+</section>
+</div>
+</div>
+
+<style>
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+#trend{width:100%;height:auto;display:block;margin-top:6px}
+#trend text{font-family:var(--body);fill:var(--muted);font-size:12px}
+#trend .ser{font-weight:600;font-size:13px}
+.notes p{margin:8px 0 0;max-width:65ch}
+.notes .src{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:.9rem;color:var(--muted)}
+</style>
+<div class="lower">
+<section class="card">
+  <h2>Halomethanes: C–H enthalpy as halogens are added</h2>
+  <svg id="trend" class="secret" viewBox="0 0 460 270" role="img" aria-label="Line chart of C–H bond enthalpy against number of halogens on methane, one line each for fluorine, chlorine, bromine and iodine."></svg>
+</section>
+<section class="card notes">
+  <h2>What the numbers mean</h2>
+  <p>Each value is the enthalpy change for breaking that one C–H bond by homolytic fission in the gas phase, leaving a carbon radical and a hydrogen atom. A mean bond enthalpy such as 412 kJ mol<sup>−1</sup> averages this over many compounds, which is why calculations using mean values only give approximate answers.</p>
+  <p>The more stable the radical that is left behind, the less energy the bond takes to break.</p>
+  <div class="src">
+    <span><span class="tag">measured</span> Experimental values from Luo's bond dissociation energy tables (CRC Handbook). Typical uncertainty 2 to 10 kJ mol<sup>−1</sup>.</span>
+    <span><span class="tag">calculated</span> High-level computed values for halomethanes with no reliable measurement, set relative to methane.</span>
+    <span><span class="tag">estimated</span> No published value. Worked out from the measured effect of the same halogens in similar molecules, so treat as a guide, roughly ±10.</span>
+    <span>C–halogen values are shown only where a measured value exists.</span>
+  </div>
+</section>
+</div>
+</main>
+
+<script>
+const HAL=['F','Cl','Br','I'];
+const PRE={F:'fluoro',Cl:'chloro',Br:'bromo',I:'iodo'};
+const FULL={F:'Fluorine',Cl:'Chlorine',Br:'Bromine',I:'Iodine'};
+const MULT=['','','di','tri','tetra','penta','hexa','hepta','octa'];
+const STEM=['','methane','ethane','propane'];
+const CH4=439.3;
+// C–H in halomethanes, keyed by the halogens on the carbon. m = measured, c = calculated
+const M={'':[439.3,'m'],F:[423.8,'m'],FF:[431.8,'m'],FFF:[445.2,'m'],Cl:[419.0,'m'],ClCl:[400.6,'m'],ClClCl:[392.5,'m'],
+Br:[427.2,'m'],BrBr:[412.6,'m'],BrBrBr:[399.2,'m'],I:[431.6,'m'],II:[407.3,'c'],III:[386.5,'c'],
+FCl:[421.7,'m'],FBr:[418.6,'c'],FI:[417.0,'c'],ClBr:[406.0,'m'],ClI:[405.0,'c'],BrI:[408.6,'c'],
+FFCl:[421.3,'m'],FFBr:[415.5,'m'],FFI:[415.6,'c'],FClCl:[410.9,'m'],FClBr:[408.6,'c'],FClI:[403.2,'c'],FBrBr:[408.2,'c'],
+FBrI:[403.2,'c'],FII:[399.4,'c'],ClClBr:[392.7,'c'],ClClI:[388.8,'c'],ClBrBr:[393.7,'c'],ClBrI:[390.1,'c'],ClII:[387.5,'c'],
+BrBrI:[391.7,'c'],BrII:[389.4,'c']};
+// measured C–H in haloethanes / halopropanes: skeleton | same carbon | neighbour(s) | far carbon
+const MEAS={'E|F|':410.9,'E|FF|':416.3,'E||FFF':446.4,'E|Cl|':406.6,'E|ClCl|':397.9,'E|Br|':415.0,'E||Cl':423.1,'E||Br':415.1,
+'E|FF|FFF':429.7,'E|ClCl|ClClCl':397.5,'P1|Cl||':407.0,'P1|FF|FF|FFF':432.2};
+const BETA={F:8.6,Cl:2.6,Br:-5.4,I:-5.4};
+// measured C–X in halomethanes: bond broken -> other halogens on the carbon
+const CX={F:{'':460.2,F:496.2,FF:533.9,FFF:546.8,Cl:465.3,ClClCl:439.3,FClCl:482.0},
+Cl:{'':350.2,Cl:338.0,ClCl:311.1,ClClCl:296.6,FFF:365.3,FF:364,F:354.4,FFCl:333.9,FClCl:320.9,FCl:346.0,Br:332.8,I:328.2},
+Br:{'':294.1,FFF:296.2,FF:288.7,ClClCl:231.4,Cl:277.3,Br:276.1,BrBr:274.9},
+I:{'':238.9,FFF:227.2,Cl:221.8,Br:219.2,I:216.9}};
+const CXMONO={eth:{F:467.4,Cl:352.3,Br:292.9,I:233.5},pri:{F:474.9,Cl:352.7,Br:298.3,I:236.8},sec:{F:483.8,Cl:354.0,Br:299.2,I:234.7}};
+const SLOTS={1:[[[0,-1],[1,0],[0,1],[-1,0]]],
+2:[[[-1,0],[0,-1],[0,1]],[[0,-1],[1,0],[0,1]]],
+3:[[[-1,0],[0,-1],[0,1]],[[0,-1],[0,1]],[[0,-1],[1,0],[0,1]]]};
+const SRC={m:'measured',c:'calculated',e:'estimated'};
+
+function blank(n){return SLOTS[n].map(c=>c.map(()=>'H'))}
+function make(n,spec){const s=blank(n);spec.forEach((hs,i)=>hs.forEach((h,j)=>s[i][j]=h));return s}
+let state={n:1,subs:blank(1),brush:'Cl',sel:0,hide:false};
+
+const key=a=>a.filter(x=>x!=='H').sort((p,q)=>HAL.indexOf(p)-HAL.indexOf(q)).join('');
+const hCount=ci=>state.subs[ci].filter(x=>x==='H').length;
+const totalHal=()=>state.subs.flat().filter(x=>x!=='H').length;
+function parentBase(ci){return state.n===1?CH4:state.n===2?420.5:(ci===1?410.5:422.2)}
+function chBDE(ci){
+  const {n,subs}=state,a=key(subs[ci]);
+  if(n===1)return {v:M[a][0],src:M[a][1]};
+  let k,nb;
+  if(n===2){nb=[1-ci];k='E|'+a+'|'+key(subs[1-ci])}
+  else if(ci===1){nb=[0,2];k='P2|'+a+'|'+[key(subs[0]),key(subs[2])].sort().join(',')}
+  else{nb=[1];k='P1|'+a+'|'+key(subs[1])+'|'+key(subs[2-ci])}
+  if(MEAS[k]!=null)return {v:MEAS[k],src:'m'};
+  if(totalHal()===0)return {v:parentBase(ci),src:'m'};
+  let v=parentBase(ci)+0.6*(M[a][0]-CH4);
+  nb.forEach(j=>subs[j].forEach(x=>{if(x!=='H')v+=BETA[x]}));
+  return {v,src:'e'};
+}
+function cxBDE(ci,si){
+  const {n,subs}=state,X=subs[ci][si];
+  if(n===1){const o=subs[0].slice();o.splice(si,1);const v=CX[X][key(o)];return v==null?null:v}
+  if(totalHal()!==1)return null;
+  return CXMONO[n===2?'eth':ci===1?'sec':'pri'][X];
+}
+function group(ci,rad){
+  const s=state.subs[ci];let h=s.filter(x=>x==='H').length-(rad?1:0);
+  let t=(rad?'Ċ':'C')+(h>0?'H'+(h>1?'<sub>'+h+'</sub>':''):'');
+  HAL.forEach(X=>{const c=s.filter(x=>x===X).length;if(c)t+=X+(c>1?'<sub>'+c+'</sub>':'')});
+  return t;
+}
+const formula=rad=>state.subs.map((_,i)=>group(i,rad===i)).join('');
+function iupac(){
+  const {n,subs}=state,tot=totalHal();
+  if(!tot)return STEM[n];
+  const locs=dir=>{const o={};subs.forEach((s,i)=>s.forEach(x=>{if(x!=='H')(o[x]=o[x]||[]).push(dir?n-i:i+1)}));Object.values(o).forEach(a=>a.sort());return o};
+  const kinds=o=>Object.keys(o).sort((a,b)=>PRE[a]<PRE[b]?-1:1);
+  const all=o=>Object.values(o).flat().sort().join(''),alpha=o=>kinds(o).map(k=>o[k].join('')).join('|');
+  let a=locs(0),b=locs(1),o=a;
+  if(all(b)<all(a)||(all(b)===all(a)&&alpha(b)<alpha(a)))o=b;
+  const ks=kinds(o),full=subs.flat().length===tot&&ks.length===1;
+  const noLoc=n===1||(n===2&&tot===1)||full;
+  return ks.map(k=>(noLoc?'':o[k].join(',')+'-')+MULT[o[k].length]+PRE[k]).join('-')+STEM[n];
+}
+const r0=v=>Math.round(v);
+function tone(d){return Math.abs(d)<1.5?'var(--muted)':d<0?'var(--weak)':'var(--strong)'}
+function carbonsWithH(){return state.subs.map((_,i)=>i).filter(i=>hCount(i)>0)}
+function fixSel(){
+  const cs=carbonsWithH();
+  if(!cs.length){state.sel=-1;return}
+  if(!cs.includes(state.sel))state.sel=cs.reduce((a,b)=>chBDE(b).v<chBDE(a).v?b:a);
+}
+
+function drawMol(){
+  const {n,subs,sel}=state,L=112,y=200,x0=380-(n-1)*75;
+  let bonds='',atoms='',labels='';
+  for(let i=0;i<n-1;i++)bonds+=`<line x1="${x0+i*150}" y1="${y}" x2="${x0+(i+1)*150}" y2="${y}" stroke="var(--cC)" stroke-width="7" stroke-linecap="round"/>`;
+  subs.forEach((s,ci)=>{
+    const cx=x0+ci*150,ch=hCount(ci)?chBDE(ci):null;
+    s.forEach((X,si)=>{
+      const [dx,dy]=SLOTS[n][ci][si],ax=cx+dx*L,ay=y+dy*L,mx=cx+dx*L*.52,my=y+dy*L*.52;
+      const lx=dx?mx:mx+13,ly=dx?my-13:my+6,anc=dx?'middle':'start';
+      if(X==='H'){
+        const d=ch.v-parentBase(ci),w=4+Math.max(0,Math.min(1,(ch.v-370)/80))*8;
+        if(ci===sel)bonds+=`<line x1="${cx}" y1="${y}" x2="${ax}" y2="${ay}" stroke="var(--ink)" stroke-opacity=".16" stroke-width="${w+14}" stroke-linecap="round"/>`;
+        bonds+=`<line x1="${cx}" y1="${y}" x2="${ax}" y2="${ay}" stroke="${tone(d)}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+        bonds+=`<line class="bondhit" data-sel="${ci}" x1="${cx}" y1="${y}" x2="${ax}" y2="${ay}" stroke="transparent" stroke-width="30"><title>Select this C–H bond</title></line>`;
+        labels+=`<text class="bv secret" data-sel="${ci}" x="${lx}" y="${ly}" text-anchor="${anc}" style="cursor:pointer">${r0(ch.v)}</text>`;
+      }else{
+        const v=cxBDE(ci,si);
+        bonds+=`<line x1="${cx}" y1="${y}" x2="${ax}" y2="${ay}" stroke="var(--muted)" stroke-width="6" stroke-linecap="round"/>`;
+        if(v!=null)labels+=`<text class="xv secret" x="${lx}" y="${ly}" text-anchor="${anc}">${r0(v)}</text>`;
+      }
+      const fill=X==='H'?'var(--surface)':'var(--c'+X+')',tc=X==='H'||X==='F'?'#1b2130':'#fff';
+      atoms+=`<g class="atom" tabindex="0" role="button" data-atom="${ci},${si}" aria-label="${X==='H'?'Hydrogen':FULL[X]} on carbon ${ci+1}. Activate to swap."><circle cx="${ax}" cy="${ay}" r="23" fill="${fill}" stroke="var(--muted)" stroke-width="1.5"/><text x="${ax}" y="${ay+7}" text-anchor="middle" font-size="20" font-weight="600" style="fill:${X==='H'?'var(--ink)':tc}">${X}</text></g>`;
+    });
+    atoms+=`<circle cx="${cx}" cy="${y}" r="25" fill="var(--cC)"/><text x="${cx}" y="${y+7}" text-anchor="middle" font-size="20" font-weight="600" style="fill:var(--cCt)">C</text>`;
+    if(n>1)atoms+=`<text x="${cx+19}" y="${y-22}" font-size="12" style="fill:var(--muted)">${ci+1}</text>`;
+  });
+  document.getElementById('mol').innerHTML=bonds+labels+atoms;
+}
+
+function explain(){
+  const {n,subs,sel}=state,eq=document.getElementById('eqn'),vd=document.getElementById('verdict'),why=document.getElementById('why');
+  if(sel<0){eq.innerHTML='No C–H bonds left to break.';vd.textContent='';why.innerHTML='<li>Every hydrogen has been replaced. Switch one back to H to compare.</li>';return}
+  const b=chBDE(sel),base=parentBase(sel),d=b.v-base,a=subs[sel].filter(x=>x!=='H');
+  eq.innerHTML=`${formula()} → ${formula(sel)} + H• <span class="dh secret">ΔH = +${r0(b.v)} kJ mol<sup>−1</sup></span>`;
+  const alk=STEM[n]+(n===3?(sel===1?' (middle carbon)':' (end carbon)'):'');
+  vd.innerHTML=Math.abs(d)<1.5?`The same as in ${alk}.`:`${Math.abs(r0(d))} kJ mol<sup>−1</sup> ${d<0?'weaker':'stronger'} than in ${alk} (${r0(base)}). <span class="tag">${SRC[b.src]}</span>`;
+  const li=[],heavy=[...new Set(a.filter(x=>x!=='F'))],nF=a.filter(x=>x==='F').length;
+  if(heavy.length)li.push(`${heavy.map(x=>FULL[x]).join(' and ').replace(/ and (\w+)$/,' and $1').replace(/^(\w)/,c=>c)} on the same carbon weakens this bond. Breaking it leaves the unpaired electron on that carbon, and the halogen's lone pairs help to stabilise it. A more stable radical takes less energy to make.`);
+  if(heavy.length&&a.length>1)li.push('Each extra halogen on the carbon stabilises the radical further, so the bond gets weaker again.');
+  if(nF&&!heavy.length){
+    if(nF===3)li.push('Three fluorines make this C–H slightly stronger than in methane. Fluorine is so electronegative that it pulls electron density away from the carbon, and the •CF<sub>3</sub> radical gets very little stabilisation.');
+    else li.push('Fluorine on the same carbon has two opposing effects. Its lone pairs stabilise the radical a little, but its strong pull on electrons works against that. The net result is a small weakening, which shrinks as more fluorine is added.');
+  }else if(nF)li.push('The fluorine pulls the other way, so the bond is not as weak as it would be with a heavier halogen in its place.');
+  const nb=n===1?[]:n===2?[1-sel]:sel===1?[0,2]:[1],bh=[...new Set(nb.flatMap(j=>subs[j].filter(x=>x!=='H')))];
+  if(bh.includes('F'))li.push('Fluorine on the neighbouring carbon strengthens this bond. It withdraws electrons through the sigma bonds but is too far away to stabilise the radical.');
+  if(bh.includes('Cl'))li.push('Chlorine on the neighbouring carbon has only a small effect on this bond.');
+  if(bh.includes('Br')||bh.includes('I'))li.push('Bromine or iodine on the neighbouring carbon weakens this bond slightly.');
+  if(n===3&&sel===1)li.push('This is a secondary C–H. Even in propane it is weaker than the C–H bonds on the end carbons, because the radical formed has two alkyl groups stabilising it.');
+  if(!a.length&&!bh.length)li.push(totalHal()?'The halogens are too far from this bond to change it noticeably.':'No halogens yet. This is the reference value for '+STEM[n]+'.');
+  why.innerHTML=li.map(t=>'<li>'+t+'</li>').join('');
+}
+
+const pct=v=>((v-360)/100*100).toFixed(2)+'%';
+function drawRows(){
+  const el=document.getElementById('rows'),cs=carbonsWithH();
+  const refs=`<i class="ref" style="left:${pct(412)}"></i><i class="ref" style="left:${pct(439.3)}"></i>`;
+  let h='';
+  cs.forEach(ci=>{
+    const b=chBDE(ci),base=parentBase(ci),d=b.v-base,lo=Math.min(b.v,base),hi=Math.max(b.v,base),hc=hCount(ci);
+    h+=`<button class="lab" data-sel="${ci}" aria-pressed="${ci===state.sel}">${state.n>1?'C'+(ci+1)+' · ':''}${group(ci)}${hc>1?' <small>×'+hc+'</small>':''}</button>`;
+    h+=`<div class="track">${refs}<span class="secret"><i class="bar" style="left:${pct(lo)};width:${((hi-lo)).toFixed(2)}%;background:${tone(d)}"></i><i class="par" style="left:${pct(base)}"></i><i class="dot" style="left:${pct(b.v)};background:${tone(d)==='var(--muted)'?'var(--ink)':tone(d)}"></i></span></div>`;
+    h+=`<div class="val secret">${r0(b.v)} <small>${Math.abs(d)<1.5?'no change':(d>0?'+':'−')+Math.abs(r0(d))} · ${SRC[b.src]}</small></div>`;
+  });
+  if(!cs.length)h='<div style="grid-column:1/-1;color:var(--muted)">No C–H bonds in this molecule.</div>';
+  h+=`<div></div><div class="axis">${[360,380,400,420,440,460].map(v=>`<span style="left:${pct(v)}">${v}</span>`).join('')}<em style="left:50%">kJ mol⁻¹</em></div><div></div>`;
+  el.innerHTML=h;
+}
+
+function drawTrend(){
+  const X=k=>70+k*105,Y=v=>232-(v-380)/70*200,ser=[['F','var(--tF)'],['Cl','var(--cCl)'],['Br','var(--cBr)'],['I','var(--cI)']];
+  let s='';
+  [380,400,420,440].forEach(v=>s+=`<line x1="56" x2="400" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="48" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+  ['CH₄','CH₃X','CH₂X₂','CHX₃'].forEach((t,k)=>s+=`<text x="${X(k)}" y="254" text-anchor="middle">${t}</text>`);
+  s+=`<text x="14" y="14">C–H enthalpy / kJ mol⁻¹</text>`;
+  let cur=null;
+  if(state.n===1){const a=state.subs[0].filter(x=>x!=='H'),u=[...new Set(a)];if(u.length<=1&&a.length<4)cur=[u[0]||'F',a.length]}
+  ser.forEach(([h,c])=>{
+    const pts=[0,1,2,3].map(k=>M[h.repeat(k)]);
+    s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map((p,k)=>X(k)+','+Y(p[0]).toFixed(1)).join(' ')}"/>`;
+    pts.forEach((p,k)=>{if(k)s+=`<circle cx="${X(k)}" cy="${Y(p[0]).toFixed(1)}" r="4.5" fill="${p[1]==='c'?'var(--surface)':c}" stroke="${c}" stroke-width="2"><title>${r0(p[0])} kJ/mol, ${SRC[p[1]]}</title></circle>`});
+    s+=`<text class="ser" x="${X(3)+12}" y="${Y(pts[3][0])+4}" style="fill:${c}">${h} ${r0(pts[3][0])}</text>`;
+  });
+  s+=`<circle cx="${X(0)}" cy="${Y(CH4)}" r="4.5" fill="var(--ink)"/>`;
+  if(cur){const v=M[cur[0].repeat(cur[1])][0];s+=`<circle cx="${X(cur[1])}" cy="${Y(v).toFixed(1)}" r="10" fill="none" stroke="var(--ink)" stroke-width="2"/>`}
+  s+=`<circle cx="70" cy="30" r="4.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="2"/><text x="80" y="34">hollow = calculated, not measured</text>`;
+  document.getElementById('trend').innerHTML=s;
+}
+
+function render(){
+  fixSel();
+  document.getElementById('formula').innerHTML=formula();
+  document.getElementById('mname').textContent=iupac();
+  document.querySelectorAll('#alk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===state.n));
+  document.querySelectorAll('#brush button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.b===state.brush));
+  document.getElementById('app').classList.toggle('hide',state.hide);
+  const hb=document.getElementById('hideBtn');hb.setAttribute('aria-pressed',state.hide);hb.textContent=state.hide?'Show values':'Hide values';
+  drawMol();explain();drawRows();drawTrend();
+}
+
+const PRESETS=[['CH<sub>3</sub>Cl',1,[['Cl']]],['CH<sub>2</sub>Cl<sub>2</sub>',1,[['Cl','Cl']]],['CHCl<sub>3</sub>',1,[['Cl','Cl','Cl']]],['CHF<sub>3</sub>',1,[['F','F','F']]],
+['CH<sub>3</sub>CH<sub>2</sub>Cl',2,[[],['H','Cl']]],['CH<sub>3</sub>CF<sub>3</sub>',2,[[],['F','F','F']]],['1-bromopropane',3,[[],[],['H','Br']]],['2-chloropropane',3,[[],['Cl'],[]]]];
+document.getElementById('presets').innerHTML=PRESETS.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+
+function swap(ci,si){const cur=state.subs[ci][si];state.subs[ci][si]=(cur===state.brush&&cur!=='H')?'H':state.brush;render()}
+document.getElementById('alk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.n=+b.dataset.n;state.subs=blank(state.n);state.sel=0;render()});
+document.getElementById('brush').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.brush=b.dataset.b;render()});
+document.getElementById('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=PRESETS[b.dataset.p];state.n=p[1];state.subs=make(p[1],p[2]);state.sel=-1;render()});
+document.getElementById('resetBtn').addEventListener('click',()=>{state.subs=blank(state.n);state.sel=0;render()});
+document.getElementById('hideBtn').addEventListener('click',()=>{state.hide=!state.hide;render()});
+const mol=document.getElementById('mol');
+function molAct(t){const a=t.closest('[data-atom]');if(a){const [c,s]=a.dataset.atom.split(',').map(Number);swap(c,s);return}const b=t.closest('[data-sel]');if(b){state.sel=+b.dataset.sel;render()}}
+mol.addEventListener('click',e=>molAct(e.target));
+mol.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const a=e.target.closest('[data-atom]');if(a){e.preventDefault();const id=a.dataset.atom;molAct(a);const n=mol.querySelector(`[data-atom="${id}"]`);if(n)n.focus()}}});
+document.getElementById('rows').addEventListener('click',e=>{const b=e.target.closest('[data-sel]');if(b){state.sel=+b.dataset.sel;render()}});
+
+function start(d){
+  if(d&&d.subs&&SLOTS[d.n]&&d.subs.length===d.n)state=Object.assign(state,d);
+  render();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>state);
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+</script>
+</body>
+</html>
