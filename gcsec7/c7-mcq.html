@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C7 Organic chemistry – Multiple choice</title>
+<style>
+:root{
+  --bg:#f3ecdf; --paper:#fffaf0; --ink:#3b2a1a; --muted:#7a6650; --line:#dccdb4;
+  --accent:#8b5a2b; --accent-soft:#efe1cb; --good:#3f7d3a; --good-soft:#e3f0dc;
+  --bad:#a33a2a; --bad-soft:#f6e0da; --l1:#5d8a4a; --l2:#3d7a8a; --l3:#8b5a2b; --l4:#7a3b5c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#211a13; --paper:#2c241b; --ink:#f1e7d6; --muted:#b9a68c; --line:#4a3d2e;
+    --accent:#d39a5e; --accent-soft:#3b2f22; --good:#8cc47c; --good-soft:#2a3a24;
+    --bad:#e98b78; --bad-soft:#43261f; --l1:#8cc47c; --l2:#7cc0cf; --l3:#d39a5e; --l4:#d495b6; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:22px 20px 10px;max-width:900px;margin:0 auto}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:1.75rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.95rem;margin:0}
+nav{max-width:900px;margin:12px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav button{flex:1 1 150px;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit}
+nav button .lv{font-family:Georgia,serif;font-size:1.1rem;display:block}
+nav button .tier{font-size:.8rem;color:var(--muted)}
+nav button .sc{float:right;font-size:.85rem;font-weight:600}
+nav button[aria-selected="true"]{border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
+main{max-width:900px;margin:0 auto;padding:16px 20px 60px}
+.intro{background:var(--accent-soft);border-left:5px solid var(--c);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.95rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:6px}
+.qn{font-family:Georgia,serif;font-size:1.05rem;color:var(--c);font-weight:bold}
+.src{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
+.stem{margin:0 0 10px}
+.stem table{border-collapse:collapse;margin:8px 0;font-size:.92rem}
+.stem th,.stem td{border:1px solid var(--line);padding:4px 9px;text-align:center}
+.stem th{background:var(--accent-soft)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}
+.opt:hover:not([disabled]){border-color:var(--c)}
+.opt .let{font-weight:700;color:var(--c);min-width:1.2em}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.fb{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:.93rem;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--good-soft);border-left:4px solid var(--good)}
+.fb.no{background:var(--bad-soft);border-left:4px solid var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--line);padding:10px 20px;display:flex;justify-content:center}
+.bar .in{max-width:860px;width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.score{font-family:Georgia,serif;font-size:1.25rem}
+.prog{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;min-width:120px}
+.prog i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.btn{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.92rem}
+.done{background:var(--paper);border:2px solid var(--c);border-radius:12px;padding:16px 18px;margin-top:20px;display:none}
+.done.show{display:block}
+.done h2{font-family:Georgia,serif;font-weight:normal;margin:0 0 6px}
+.fix{width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem}
+.fix th,.fix td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+.fix th{background:var(--accent-soft)}
+.fix td:nth-child(2){width:30%}
+sub,sup{font-size:.72em}
+@media print{nav,.bar,.btn{display:none}.q{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>C7 Organic chemistry</h1>
+  <p class="sub">AQA GCSE Combined Science: Trilogy – Chemistry · four 10-mark multiple choice sets</p>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="main"></main>
+<div class="bar"><div class="in">
+  <span class="score" id="score">0 / 10</span>
+  <div class="prog"><i id="prog"></i></div>
+  <span id="answered" style="font-size:.9rem;color:var(--muted)">0 answered</span>
+  <button class="btn" id="reset">Reset this level</button>
+</div></div>
+<script>
+const TOPIC = "gcsec7";
+const LEVELS = [
+ {name:"Level 1", tier:"Foundation – starter", col:"var(--l1)",
+  intro:"Recall questions. Aim for 10/10 before moving on."},
+ {name:"Level 2", tier:"Foundation", col:"var(--l2)",
+  intro:"Foundation-tier exam standard. Read every option before you choose."},
+ {name:"Level 3", tier:"Higher", col:"var(--l3)",
+  intro:"Higher-tier exam standard: explanations, data and some calculations. Have a calculator and periodic table ready."},
+ {name:"Level 4", tier:"Extension", col:"var(--l4)",
+  intro:"Most of these need working out on paper first. The wrong answers are the ones you get by making common mistakes, so check your working before you click."}
+];
+const DATA = [[{"s": "AQA Jun 2022 · 2F", "q": "Crude oil was formed from an ancient biomass. What did this ancient biomass mainly consist of?", "o": [{"t": "Plankton", "c": 1, "f": ""}, {"t": "Limestone", "c": 0, "f": ""}, {"t": "Sand", "c": 0, "f": ""}], "e": " Plankton was buried in mud and changed into crude oil over millions of years."}, {"s": "New question", "q": "What is a hydrocarbon?", "o": [{"t": "A compound made of hydrogen and carbon only", "c": 1, "f": ""}, {"t": "A compound containing hydrogen and carbon", "c": 0, "f": "It must contain <b>only</b> hydrogen and carbon. Ethanol contains both but is not a hydrocarbon."}, {"t": "A mixture of hydrogen and carbon", "c": 0, "f": ""}, {"t": "A compound made of hydrogen, carbon and oxygen", "c": 0, "f": ""}], "e": " The word “only” gets the mark."}, {"s": "AQA Jun 2022 · 2F", "q": "C<sub>2</sub>H<sub>6</sub> is an alkane. Which type of bond is found in a C<sub>2</sub>H<sub>6</sub> molecule?", "o": [{"t": "A single bond between two carbon atoms", "c": 1, "f": ""}, {"t": "A double bond between two carbon atoms", "c": 0, "f": "That is found in alkenes."}, {"t": "A single bond between two hydrogen atoms", "c": 0, "f": ""}, {"t": "A double bond between two hydrogen atoms", "c": 0, "f": ""}], "e": " Alkanes have only single bonds: C–C and C–H."}, {"s": "AQA Nov 2021 · 2F", "q": "Butane is an alkane with small molecules. Butane can be used as a…", "o": [{"t": "fuel", "c": 1, "f": ""}, {"t": "fertiliser", "c": 0, "f": ""}, {"t": "formulation", "c": 0, "f": ""}], "e": " Small alkanes are flammable and burn easily, so they make good fuels."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "Which two substances are produced when an alkane burns completely?", "o": [{"t": "Carbon dioxide and water", "c": 1, "f": ""}, {"t": "Carbon monoxide and water", "c": 0, "f": "Carbon monoxide forms in incomplete combustion."}, {"t": "Carbon and hydrogen", "c": 0, "f": ""}, {"t": "Carbon dioxide and hydrogen", "c": 0, "f": ""}], "e": " The carbon is oxidised to carbon dioxide and the hydrogen is oxidised to water."}, {"s": "New question", "q": "What is the name of the alkane with the formula CH<sub>4</sub>?", "o": [{"t": "Methane", "c": 1, "f": ""}, {"t": "Ethane", "c": 0, "f": ""}, {"t": "Propane", "c": 0, "f": ""}, {"t": "Butane", "c": 0, "f": ""}], "e": " Methane (1 carbon), ethane (2), propane (3), butane (4)."}, {"s": "Adapted from AQA Jun 2023 · 2F", "q": "Which process separates crude oil into fractions?", "o": [{"t": "Fractional distillation", "c": 1, "f": ""}, {"t": "Cracking", "c": 0, "f": "Cracking breaks large molecules into smaller ones. It does not separate them."}, {"t": "Fermentation", "c": 0, "f": ""}, {"t": "Reverse osmosis", "c": 0, "f": ""}], "e": " The hydrocarbons are separated because they have different boiling points."}, {"s": "Adapted from AQA Jun 2023 · 2F", "q": "Which process produces small, useful molecules such as propene from large alkane molecules?", "o": [{"t": "Cracking", "c": 1, "f": ""}, {"t": "Fractional distillation", "c": 0, "f": "That separates the mixture. It does not break molecules."}, {"t": "Polymerisation", "c": 0, "f": ""}, {"t": "Fermentation", "c": 0, "f": ""}], "e": " Cracking breaks large hydrocarbon molecules into smaller alkanes and alkenes."}, {"s": "New question", "q": "What is the general formula of the alkanes?", "o": [{"t": "C<sub>n</sub>H<sub>2n+2</sub>", "c": 1, "f": ""}, {"t": "C<sub>n</sub>H<sub>2n</sub>", "c": 0, "f": "That is the alkenes."}, {"t": "C<sub>n</sub>H<sub>n+2</sub>", "c": 0, "f": ""}, {"t": "C<sub>2n</sub>H<sub>n</sub>", "c": 0, "f": ""}], "e": " Double the number of carbons, then add 2. For example C<sub>3</sub>H<sub>8</sub>."}, {"s": "New question", "q": "Crude oil is a finite resource. What does this mean?", "o": [{"t": "It is being used faster than it can be replaced, so it will run out.", "c": 1, "f": ""}, {"t": "It can be replaced as fast as it is used.", "c": 0, "f": ""}, {"t": "It is only found in a few countries.", "c": 0, "f": ""}, {"t": "It is a mixture.", "c": 0, "f": ""}], "e": " Crude oil takes millions of years to form."}], [{"s": "AQA Jun 2022 · 2F", "q": "Alkanes have the general formula C<sub>n</sub>H<sub>2n+2</sub>. Complete the formula of the alkane with 11 carbon atoms: C<sub>11</sub>H<sub>?</sub>", "o": [{"t": "24", "c": 1, "f": ""}, {"t": "22", "c": 0, "f": "That is 2n. You need to add 2."}, {"t": "13", "c": 0, "f": "That is n + 2. Double n first."}, {"t": "11", "c": 0, "f": ""}], "e": " (2 × 11) + 2 = 24, so C<sub>11</sub>H<sub>24</sub>."}, {"s": "AQA Nov 2021 · 2F", "q": "The alkane with four carbon atoms has a boiling point of 0 °C. What is its state at 20 °C?", "o": [{"t": "Gas", "c": 1, "f": ""}, {"t": "Liquid", "c": 0, "f": "20 °C is above the boiling point, so it has already boiled."}, {"t": "Solid", "c": 0, "f": ""}], "e": " 20 °C is above the boiling point (0 °C), so it is a gas."}, {"s": "AQA Jun 2022 · 2F", "q": "<table><tr><th>Fraction</th><th>Number of carbon atoms in each molecule</th></tr><tr><td>Petrol</td><td>5–12</td></tr><tr><td>Diesel oil</td><td>15–19</td></tr><tr><td>Heavy fuel oil</td><td>20–40</td></tr></table>Compared to petrol, the viscosity of heavy fuel oil is…", "o": [{"t": "higher", "c": 1, "f": ""}, {"t": "lower", "c": 0, "f": ""}, {"t": "the same", "c": 0, "f": ""}], "e": " Bigger molecules → more viscous (thicker, flows less easily)."}, {"s": "AQA Jun 2022 · 2F", "q": "Petrol molecules have 5–12 carbon atoms. Diesel oil molecules have 15–19 carbon atoms. Compared to petrol, the flammability of diesel oil is…", "o": [{"t": "lower", "c": 1, "f": ""}, {"t": "higher", "c": 0, "f": ""}, {"t": "the same", "c": 0, "f": ""}], "e": " Bigger molecules → less flammable (harder to ignite)."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "Which two of these can be used to crack large hydrocarbon molecules?", "o": [{"t": "A catalyst and steam", "c": 1, "f": ""}, {"t": "Air and ozone", "c": 0, "f": ""}, {"t": "A fertiliser and air", "c": 0, "f": ""}, {"t": "Ozone and a fertiliser", "c": 0, "f": ""}], "e": " Catalytic cracking uses a catalyst. Steam cracking uses steam."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "A fractionating column is 400 °C at the bottom and 30 °C at the top. Where is the fraction with a boiling point range below 30 °C collected?", "o": [{"t": "At the top of the column", "c": 1, "f": ""}, {"t": "At the bottom of the column", "c": 0, "f": "The bottom is where the fractions with the highest boiling points are collected."}, {"t": "In the middle of the column", "c": 0, "f": ""}], "e": " It stays as a gas until it reaches the coolest part of the column, which is the top."}, {"s": "AQA Nov 2020 · 2F", "q": "Hexane is an alkane with six carbon atoms in each molecule. What is the formula of hexane?", "o": [{"t": "C<sub>6</sub>H<sub>14</sub>", "c": 1, "f": ""}, {"t": "C<sub>6</sub>H<sub>12</sub>", "c": 0, "f": "That is hexene, the alkene."}, {"t": "C<sub>6</sub>H<sub>10</sub>", "c": 0, "f": ""}, {"t": "C<sub>6</sub>H<sub>16</sub>", "c": 0, "f": ""}], "e": " C<sub>n</sub>H<sub>2n+2</sub>: (2 × 6) + 2 = 14."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "Bromine water is added to hexene, an alkene. What is observed?", "o": [{"t": "The bromine water changes from orange to colourless.", "c": 1, "f": ""}, {"t": "The bromine water stays orange.", "c": 0, "f": "That is the result for an alkane such as hexane."}, {"t": "The bromine water goes clear.", "c": 0, "f": "“Clear” is not a colour. Say colourless."}, {"t": "The bromine water goes cloudy.", "c": 0, "f": ""}], "e": " Alkenes react with bromine water and decolourise it. Alkanes do not."}, {"s": "AQA Nov 2020 · 2F", "q": "Carbon monoxide is produced by the incomplete combustion of methane. What coefficient (big number) balances the equation?<br>2CH<sub>4</sub> + 3O<sub>2</sub> → __ CO + 4H<sub>2</sub>O", "o": [{"t": "2", "c": 1, "f": ""}, {"t": "1", "c": 0, "f": ""}, {"t": "3", "c": 0, "f": ""}, {"t": "4", "c": 0, "f": ""}], "e": " There are 2 carbon atoms on the left (2CH<sub>4</sub>), so you need 2CO. Check oxygen: 6 on the left, 2 + 4 = 6 on the right."}, {"s": "New question", "q": "Which list shows the first four alkanes in order of increasing size?", "o": [{"t": "Methane, ethane, propane, butane", "c": 1, "f": ""}, {"t": "Ethane, methane, propane, butane", "c": 0, "f": ""}, {"t": "Methane, propane, ethane, butane", "c": 0, "f": ""}, {"t": "Methane, ethane, butane, propane", "c": 0, "f": ""}], "e": " 1, 2, 3 and 4 carbon atoms: methane, ethane, propane, butane."}], [{"s": "AQA Jun 2022 · 2H", "q": "Which pair of hydrocarbon molecules would both turn bromine water colourless?", "o": [{"t": "C<sub>7</sub>H<sub>14</sub> and C<sub>8</sub>H<sub>16</sub>", "c": 1, "f": ""}, {"t": "C<sub>7</sub>H<sub>16</sub> and C<sub>8</sub>H<sub>18</sub>", "c": 0, "f": "These both fit C<sub>n</sub>H<sub>2n+2</sub>, so they are alkanes."}, {"t": "C<sub>7</sub>H<sub>14</sub> and C<sub>8</sub>H<sub>18</sub>", "c": 0, "f": "C<sub>8</sub>H<sub>18</sub> is an alkane."}, {"t": "C<sub>7</sub>H<sub>16</sub> and C<sub>8</sub>H<sub>16</sub>", "c": 0, "f": "C<sub>7</sub>H<sub>16</sub> is an alkane."}], "e": " Alkenes decolourise bromine water. Alkenes fit C<sub>n</sub>H<sub>2n</sub>."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Kerosene molecules have 11–15 carbon atoms. Heavy fuel oil molecules have 20–40 carbon atoms. Why is heavy fuel oil more viscous than kerosene?", "o": [{"t": "Its molecules are larger, so the intermolecular forces are stronger.", "c": 1, "f": ""}, {"t": "Its molecules are larger, so the covalent bonds are stronger.", "c": 0, "f": "The covalent bonds inside the molecules are not what makes a liquid thick."}, {"t": "Its molecules are smaller, so they pack closer together.", "c": 0, "f": ""}, {"t": "It has a lower boiling point.", "c": 0, "f": ""}], "e": " Stronger forces between the molecules make it harder for them to flow past each other."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Petrol contains C<sub>9</sub>H<sub>20</sub>. What is the coefficient (big number) in front of O<sub>2</sub> when the equation for its complete combustion is balanced?<br>C<sub>9</sub>H<sub>20</sub> + __ O<sub>2</sub> → 9CO<sub>2</sub> + 10H<sub>2</sub>O", "o": [{"t": "14", "c": 1, "f": ""}, {"t": "28", "c": 0, "f": "That is the number of oxygen atoms. Each O<sub>2</sub> has two, so halve it."}, {"t": "19", "c": 0, "f": "That is 9 + 10. Count oxygen atoms: 9CO<sub>2</sub> has 18."}, {"t": "9", "c": 0, "f": "That only balances the oxygen in the CO<sub>2</sub>."}], "e": " Oxygen atoms on the right: (9 × 2) + 10 = 28. 28 ÷ 2 = 14 O<sub>2</sub>."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "Why does nonane (C<sub>9</sub>H<sub>20</sub>) condense lower in a fractionating column than alkanes with fewer carbon atoms?", "o": [{"t": "Nonane has a higher boiling point, and the column is hotter at the bottom.", "c": 1, "f": ""}, {"t": "Nonane has a lower boiling point, and the column is hotter at the bottom.", "c": 0, "f": "Bigger molecules have higher boiling points."}, {"t": "Nonane is denser, so it sinks.", "c": 0, "f": "The fractions separate by boiling point, not density."}, {"t": "Nonane has a higher boiling point, and the column is cooler at the bottom.", "c": 0, "f": ""}], "e": " Vapours rise and cool. Nonane condenses first, lower down, where it is still hot. Smaller alkanes carry on up to cooler parts."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "What conditions are used to crack large hydrocarbon molecules?", "o": [{"t": "The hydrocarbons are vaporised and passed over a hot catalyst.", "c": 1, "f": ""}, {"t": "The hydrocarbons are cooled and put under high pressure.", "c": 0, "f": "Cracking needs a high temperature."}, {"t": "The hydrocarbons are burned in a limited supply of oxygen.", "c": 0, "f": ""}, {"t": "Yeast is added at 30 °C.", "c": 0, "f": ""}], "e": " Catalytic cracking: vapour + hot catalyst. Steam cracking: vapour mixed with steam at a very high temperature."}, {"s": "New question", "q": "Decane is cracked. What is the formula of X?<br>C<sub>10</sub>H<sub>22</sub> → C<sub>8</sub>H<sub>18</sub> + X", "o": [{"t": "C<sub>2</sub>H<sub>4</sub>", "c": 1, "f": ""}, {"t": "C<sub>2</sub>H<sub>6</sub>", "c": 0, "f": "Check the hydrogens: 22 − 18 = 4."}, {"t": "C<sub>2</sub>H<sub>2</sub>", "c": 0, "f": ""}, {"t": "CH<sub>4</sub>", "c": 0, "f": ""}], "e": " Carbon: 10 − 8 = 2. Hydrogen: 22 − 18 = 4. X is ethene, an alkene."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "<table><tr><th>Number of carbon atoms</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr><tr><td>Boiling point in °C</td><td>0</td><td>36</td><td>69</td><td>X</td><td>126</td><td>151</td></tr></table>Predict the boiling point X of the alkane with seven carbon atoms.", "o": [{"t": "98 °C", "c": 1, "f": ""}, {"t": "75 °C", "c": 0, "f": "Too low. The gap between each alkane is about 30 °C."}, {"t": "120 °C", "c": 0, "f": "Too high. That is nearly the value for eight carbon atoms."}, {"t": "140 °C", "c": 0, "f": ""}], "e": " The boiling point rises by about 30 °C each time, so X is roughly halfway between 69 and 126."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Fractions from crude oil are processed to produce feedstock for the petrochemical industry. Which is a useful material produced from this feedstock?", "o": [{"t": "Solvents", "c": 1, "f": ""}, {"t": "Alloys", "c": 0, "f": ""}, {"t": "Ceramics", "c": 0, "f": ""}, {"t": "Glass", "c": 0, "f": ""}], "e": " Petrochemicals are used to make solvents, lubricants, polymers and detergents."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "Ethane is an alkane and ethene is an alkene. Which statement is correct?", "o": [{"t": "Ethene has a carbon–carbon double bond, so it is more reactive than ethane.", "c": 1, "f": ""}, {"t": "Ethane has a carbon–carbon double bond, so it is more reactive than ethene.", "c": 0, "f": "The names are the wrong way round."}, {"t": "Ethene has more hydrogen atoms than ethane.", "c": 0, "f": ""}, {"t": "Ethane decolourises bromine water but ethene does not.", "c": 0, "f": ""}], "e": " Ethane is C<sub>2</sub>H<sub>6</sub> with single bonds only. Ethene is C<sub>2</sub>H<sub>4</sub> with a C=C double bond."}, {"s": "New question", "q": "Why is cracking useful?", "o": [{"t": "It turns long-chain hydrocarbons that are in low demand into shorter, more useful ones.", "c": 1, "f": ""}, {"t": "It separates crude oil into fractions.", "c": 0, "f": "That is fractional distillation."}, {"t": "It removes sulfur from fuels.", "c": 0, "f": ""}, {"t": "It makes hydrocarbons with higher boiling points.", "c": 0, "f": ""}], "e": " The small alkanes are useful fuels. The alkenes are used to make polymers and other chemicals."}], [{"s": "Adapted from AQA Nov 2021 · 2H", "q": "<table><tr><th>Name</th><th>Formula</th></tr><tr><td>Cyclobutene</td><td>C<sub>4</sub>H<sub>6</sub></td></tr><tr><td>Cyclopentene</td><td>C<sub>5</sub>H<sub>8</sub></td></tr><tr><td>Cyclohexene</td><td>C<sub>6</sub>H<sub>10</sub></td></tr></table>What is the general formula for the cycloalkenes?", "o": [{"t": "C<sub>n</sub>H<sub>2n−2</sub>", "c": 1, "f": ""}, {"t": "C<sub>n</sub>H<sub>n+2</sub>", "c": 0, "f": "This works for C<sub>4</sub>H<sub>6</sub> but not for the other two. Check all three."}, {"t": "C<sub>n</sub>H<sub>2n</sub>", "c": 0, "f": "That is the alkenes."}, {"t": "C<sub>n</sub>H<sub>2n+2</sub>", "c": 0, "f": "That is the alkanes."}], "e": " (2 × 4) − 2 = 6, (2 × 5) − 2 = 8, (2 × 6) − 2 = 10. A general formula must work for every member."}, {"s": "AQA Nov 2021 · 2H", "q": "Calculate the percentage by mass of chlorine in C<sub>6</sub>H<sub>10</sub>Cl<sub>2</sub>.<br>Relative atomic masses (A<sub>r</sub>): H = 1 &nbsp; C = 12 &nbsp; Cl = 35.5", "o": [{"t": "46.4%", "c": 1, "f": ""}, {"t": "23.2%", "c": 0, "f": "You used one chlorine atom. There are two."}, {"t": "86.6%", "c": 0, "f": "You divided by the mass of the carbon and hydrogen only. Divide by the whole M<sub>r</sub>."}, {"t": "11.1%", "c": 0, "f": "That is the percentage of the atoms that are chlorine (2 out of 18), not the percentage by mass."}], "e": " M<sub>r</sub> = (6 × 12) + (10 × 1) + (2 × 35.5) = 153. Chlorine = 71. 71 ÷ 153 × 100 = 46.4%."}, {"s": "New question", "q": "A long-chain alkane is cracked. What is the formula of X?<br>C<sub>16</sub>H<sub>34</sub> → C<sub>8</sub>H<sub>18</sub> + 2C<sub>3</sub>H<sub>6</sub> + X", "o": [{"t": "C<sub>2</sub>H<sub>4</sub>", "c": 1, "f": ""}, {"t": "C<sub>5</sub>H<sub>10</sub>", "c": 0, "f": "You only took off one C<sub>3</sub>H<sub>6</sub>. The coefficient (big number) 2 means there are two."}, {"t": "C<sub>2</sub>H<sub>6</sub>", "c": 0, "f": "Check the hydrogens: 34 − 18 − 12 = 4."}, {"t": "C<sub>3</sub>H<sub>6</sub>", "c": 0, "f": ""}], "e": " Carbon: 16 − 8 − (2 × 3) = 2. Hydrogen: 34 − 18 − (2 × 6) = 4."}, {"s": "New question", "q": "What coefficient (big number) is needed in front of O<sub>2</sub>?<br>C<sub>5</sub>H<sub>12</sub> + __ O<sub>2</sub> → 5CO<sub>2</sub> + 6H<sub>2</sub>O", "o": [{"t": "8", "c": 1, "f": ""}, {"t": "16", "c": 0, "f": "That is the number of oxygen atoms. Halve it, because each O<sub>2</sub> has two."}, {"t": "11", "c": 0, "f": "That is 5 + 6. 5CO<sub>2</sub> contains 10 oxygen atoms, not 5."}, {"t": "5", "c": 0, "f": ""}], "e": " Oxygen atoms on the right: (5 × 2) + 6 = 16. 16 ÷ 2 = 8 O<sub>2</sub>."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "A car needs an average of 1.95 kJ of energy to travel 1 m. Its fuel has an energy content of 1300 kJ per mole. Calculate the number of moles of fuel needed to travel 200 km.", "o": [{"t": "300 mol", "c": 1, "f": ""}, {"t": "0.30 mol", "c": 0, "f": "You did not convert km to m. 200 km = 200 000 m."}, {"t": "5.07 × 10<sup>8</sup> mol", "c": 0, "f": "You multiplied by 1300. Divide the total energy by the energy per mole."}, {"t": "3.3 × 10<sup>−3</sup> mol", "c": 0, "f": "That is upside down."}], "e": " 200 km = 200 000 m. Energy = 1.95 × 200 000 = 390 000 kJ. Moles = 390 000 ÷ 1300 = 300 mol."}, {"s": "New question", "q": "Propane burns in a limited supply of oxygen to make carbon monoxide and water. What coefficient (big number) is needed in front of O<sub>2</sub>?<br>2C<sub>3</sub>H<sub>8</sub> + __ O<sub>2</sub> → 6CO + 8H<sub>2</sub>O", "o": [{"t": "7", "c": 1, "f": ""}, {"t": "10", "c": 0, "f": "That would be right if the product was CO<sub>2</sub>. CO has only one oxygen atom."}, {"t": "14", "c": 0, "f": "That is the number of oxygen atoms. Halve it."}, {"t": "3", "c": 0, "f": ""}], "e": " Oxygen atoms on the right: 6 + 8 = 14. 14 ÷ 2 = 7 O<sub>2</sub>."}, {"s": "New question", "q": "C<sub>3</sub>H<sub>8</sub> + 5O<sub>2</sub> → 3CO<sub>2</sub> + 4H<sub>2</sub>O<br>What mass of carbon dioxide is produced when 22 g of propane burns completely?<br>A<sub>r</sub>: H = 1 &nbsp; C = 12 &nbsp; O = 16", "o": [{"t": "66 g", "c": 1, "f": ""}, {"t": "22 g", "c": 0, "f": "You used a 1 : 1 ratio and did not multiply by the M<sub>r</sub> of CO<sub>2</sub>."}, {"t": "132 g", "c": 0, "f": "22 g of propane is 0.5 mol, not 1 mol."}, {"t": "44 g", "c": 0, "f": "You missed the 1 : 3 ratio. Use the coefficients (big numbers) in the equation."}], "e": " M<sub>r</sub> of propane = 44. Moles = 22 ÷ 44 = 0.5. Ratio 1 : 3, so 1.5 mol of CO<sub>2</sub>. Mass = 1.5 × 44 = 66 g."}, {"s": "New question", "q": "An alkane has a relative formula mass (M<sub>r</sub>) of 86. What is its formula?<br>A<sub>r</sub>: H = 1 &nbsp; C = 12", "o": [{"t": "C<sub>6</sub>H<sub>14</sub>", "c": 1, "f": ""}, {"t": "C<sub>6</sub>H<sub>12</sub>", "c": 0, "f": "M<sub>r</sub> = 84, and it is not an alkane."}, {"t": "C<sub>7</sub>H<sub>2</sub>", "c": 0, "f": "The M<sub>r</sub> is 86, but it does not fit C<sub>n</sub>H<sub>2n+2</sub>."}, {"t": "C<sub>5</sub>H<sub>12</sub>", "c": 0, "f": "M<sub>r</sub> = 72."}], "e": " (6 × 12) + (14 × 1) = 86, and C<sub>6</sub>H<sub>14</sub> fits C<sub>n</sub>H<sub>2n+2</sub>."}, {"s": "New question", "q": "Hydrocarbon X does not decolourise bromine water. When 0.1 mol of X burns completely, 0.4 mol of carbon dioxide is produced. What is X?", "o": [{"t": "C<sub>4</sub>H<sub>10</sub>", "c": 1, "f": ""}, {"t": "C<sub>4</sub>H<sub>8</sub>", "c": 0, "f": "Right number of carbons, but this is an alkene, so it would decolourise bromine water."}, {"t": "C<sub>2</sub>H<sub>6</sub>", "c": 0, "f": "0.1 mol of this would give 0.2 mol of CO<sub>2</sub>."}, {"t": "C<sub>8</sub>H<sub>18</sub>", "c": 0, "f": "0.1 mol of this would give 0.8 mol of CO<sub>2</sub>."}], "e": " 0.4 ÷ 0.1 = 4 carbon atoms per molecule. No reaction with bromine water means it is an alkane: C<sub>4</sub>H<sub>10</sub>."}, {"s": "New question", "q": "How many covalent bonds are there in one molecule of butane, C<sub>4</sub>H<sub>10</sub>?", "o": [{"t": "13", "c": 1, "f": ""}, {"t": "14", "c": 0, "f": "Four carbon atoms in a chain have three C–C bonds, not four."}, {"t": "10", "c": 0, "f": "That is just the C–H bonds. Add the C–C bonds."}, {"t": "12", "c": 0, "f": ""}], "e": " 10 C–H bonds + 3 C–C bonds = 13. Draw the displayed formula and count."}]];
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem("mcq-"+TOPIC) || "{}"); } catch(e) { store = {}; }
+function save(){ try { localStorage.setItem("mcq-"+TOPIC, JSON.stringify(store)); } catch(e) {} }
+
+const orders = DATA.map(set => set.map(q => shuffle(q.o.map((_,i)=>i))));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let cur = 0;
+const tabs = document.getElementById("tabs"), main = document.getElementById("main");
+
+function levelScore(l){
+  const ans = store[l] || {}; let s=0, n=0;
+  DATA[l].forEach((q,i)=>{ if(ans[i]!==undefined){ n++; if(q.o[ans[i]].c) s++; } });
+  return {s,n};
+}
+function drawTabs(){
+  tabs.innerHTML = "";
+  LEVELS.forEach((L,l)=>{
+    const b = document.createElement("button");
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", l===cur);
+    b.style.setProperty("--c", L.col);
+    const {s,n} = levelScore(l);
+    b.innerHTML = `<span class="sc">${n? s+"/10":""}</span><span class="lv">${L.name}</span><span class="tier">${L.tier}</span>`;
+    b.onclick = ()=>{ cur=l; render(); window.scrollTo({top:0}); };
+    tabs.appendChild(b);
+  });
+}
+function render(){
+  const L = LEVELS[cur]; document.body.style.setProperty("--c", L.col);
+  drawTabs();
+  const ans = store[cur] || {};
+  let h = `<div class="intro"><b>${L.name} · ${L.tier}.</b> ${L.intro} Your first click counts.</div>`;
+  DATA[cur].forEach((q,i)=>{
+    h += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">Q${i+1}</span><span class="src">${q.s}</span></div><div class="stem">${q.q}</div><div class="opts">`;
+    orders[cur][i].forEach((oi,k)=>{
+      const o = q.o[oi]; let cls="";
+      if(ans[i]!==undefined){ if(o.c) cls="right"; else if(ans[i]===oi) cls="wrong"; }
+      h += `<button class="opt ${cls}" data-q="${i}" data-o="${oi}" ${ans[i]!==undefined?"disabled":""}><span class="let">${"ABCD"[k]}</span><span>${o.t}</span></button>`;
+    });
+    h += `</div><div class="fb" id="fb${i}"></div></div>`;
+  });
+  h += `<div class="done" id="done"></div>`;
+  main.innerHTML = h;
+  main.querySelectorAll(".opt").forEach(b=> b.onclick = ()=> choose(+b.dataset.q, +b.dataset.o));
+  DATA[cur].forEach((q,i)=>{ if(ans[i]!==undefined) showFb(i, ans[i]); });
+  update();
+}
+function choose(i, oi){
+  store[cur] = store[cur] || {};
+  if(store[cur][i]!==undefined) return;
+  store[cur][i] = oi; save();
+  const box = document.getElementById("q"+i);
+  box.querySelectorAll(".opt").forEach(b=>{
+    b.disabled = true; const o = DATA[cur][i].o[+b.dataset.o];
+    if(o.c) b.classList.add("right"); else if(+b.dataset.o===oi) b.classList.add("wrong");
+  });
+  showFb(i, oi); update(); drawTabs();
+}
+function showFb(i, oi){
+  const q = DATA[cur][i], o = q.o[oi], fb = document.getElementById("fb"+i);
+  const right = q.o.find(x=>x.c);
+  fb.className = "fb show " + (o.c ? "ok" : "no");
+  fb.innerHTML = o.c
+    ? `<b>Correct.</b>${q.e}`
+    : `<b>Not quite – the answer is: ${right.t}</b>${o.f ? o.f+" " : ""}${q.e}`;
+}
+function update(){
+  const {s,n} = levelScore(cur);
+  document.getElementById("score").textContent = `${s} / 10`;
+  document.getElementById("answered").textContent = `${n} answered`;
+  document.getElementById("prog").style.width = (n*10)+"%";
+  const done = document.getElementById("done");
+  if(n===10){
+    const ans = store[cur]; const wrong = DATA[cur].map((q,i)=>({q,i})).filter(x=>!x.q.o[ans[x.i]].c);
+    let h = `<h2>${LEVELS[cur].name} done: ${s} / 10</h2>`;
+    if(!wrong.length){ h += `<p>Full marks. ${cur<3 ? "Try "+LEVELS[cur+1].name+" next." : "Excellent work."}</p>`; }
+    else {
+      h += `<p>Copy these into your fix-it table: write the question in column 1, leave column 2 blank to answer next time, and copy the correct answer into column 3.</p>
+      <table class="fix"><tr><th>Question</th><th>My answer next time</th><th>Correct answer</th></tr>`;
+      wrong.forEach(x=>{ h += `<tr><td>${x.q.q.replace(/<table[\s\S]*?<\/table>/g," [see table] ")}</td><td></td><td>${x.q.o.find(o=>o.c).t}</td></tr>`; });
+      h += `</table>`;
+    }
+    done.innerHTML = h; done.classList.add("show");
+  } else done.classList.remove("show");
+}
+document.getElementById("reset").onclick = ()=>{
+  delete store[cur]; save(); orders[cur] = DATA[cur].map(q=>shuffle(q.o.map((_,i)=>i))); render();
+};
+render();
+</script>
+</body>
+</html>
