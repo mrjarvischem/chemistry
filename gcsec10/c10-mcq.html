@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C10 Using resources – Multiple choice</title>
+<style>
+:root{
+  --bg:#f3ecdf; --paper:#fffaf0; --ink:#3b2a1a; --muted:#7a6650; --line:#dccdb4;
+  --accent:#8b5a2b; --accent-soft:#efe1cb; --good:#3f7d3a; --good-soft:#e3f0dc;
+  --bad:#a33a2a; --bad-soft:#f6e0da; --l1:#5d8a4a; --l2:#3d7a8a; --l3:#8b5a2b; --l4:#7a3b5c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#211a13; --paper:#2c241b; --ink:#f1e7d6; --muted:#b9a68c; --line:#4a3d2e;
+    --accent:#d39a5e; --accent-soft:#3b2f22; --good:#8cc47c; --good-soft:#2a3a24;
+    --bad:#e98b78; --bad-soft:#43261f; --l1:#8cc47c; --l2:#7cc0cf; --l3:#d39a5e; --l4:#d495b6; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:22px 20px 10px;max-width:900px;margin:0 auto}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:1.75rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.95rem;margin:0}
+nav{max-width:900px;margin:12px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav button{flex:1 1 150px;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit}
+nav button .lv{font-family:Georgia,serif;font-size:1.1rem;display:block}
+nav button .tier{font-size:.8rem;color:var(--muted)}
+nav button .sc{float:right;font-size:.85rem;font-weight:600}
+nav button[aria-selected="true"]{border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
+main{max-width:900px;margin:0 auto;padding:16px 20px 60px}
+.intro{background:var(--accent-soft);border-left:5px solid var(--c);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.95rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:6px}
+.qn{font-family:Georgia,serif;font-size:1.05rem;color:var(--c);font-weight:bold}
+.src{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
+.stem{margin:0 0 10px}
+.stem table{border-collapse:collapse;margin:8px 0;font-size:.92rem}
+.stem th,.stem td{border:1px solid var(--line);padding:4px 9px;text-align:center}
+.stem th{background:var(--accent-soft)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}
+.opt:hover:not([disabled]){border-color:var(--c)}
+.opt .let{font-weight:700;color:var(--c);min-width:1.2em}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.fb{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:.93rem;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--good-soft);border-left:4px solid var(--good)}
+.fb.no{background:var(--bad-soft);border-left:4px solid var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--line);padding:10px 20px;display:flex;justify-content:center}
+.bar .in{max-width:860px;width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.score{font-family:Georgia,serif;font-size:1.25rem}
+.prog{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;min-width:120px}
+.prog i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.btn{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.92rem}
+.done{background:var(--paper);border:2px solid var(--c);border-radius:12px;padding:16px 18px;margin-top:20px;display:none}
+.done.show{display:block}
+.done h2{font-family:Georgia,serif;font-weight:normal;margin:0 0 6px}
+.fix{width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem}
+.fix th,.fix td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+.fix th{background:var(--accent-soft)}
+.fix td:nth-child(2){width:30%}
+sub,sup{font-size:.72em}
+@media print{nav,.bar,.btn{display:none}.q{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>C10 Using resources</h1>
+  <p class="sub">AQA GCSE Combined Science: Trilogy – Chemistry · four 10-mark multiple choice sets</p>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="main"></main>
+<div class="bar"><div class="in">
+  <span class="score" id="score">0 / 10</span>
+  <div class="prog"><i id="prog"></i></div>
+  <span id="answered" style="font-size:.9rem;color:var(--muted)">0 answered</span>
+  <button class="btn" id="reset">Reset this level</button>
+</div></div>
+<script>
+const TOPIC = "gcsec10";
+const LEVELS = [
+ {name:"Level 1", tier:"Foundation – starter", col:"var(--l1)",
+  intro:"Recall questions. Aim for 10/10 before moving on."},
+ {name:"Level 2", tier:"Foundation", col:"var(--l2)",
+  intro:"Foundation-tier exam standard. Read every option before you choose."},
+ {name:"Level 3", tier:"Higher", col:"var(--l3)",
+  intro:"Higher-tier exam standard: explanations, data and some calculations. Have a calculator and periodic table ready."},
+ {name:"Level 4", tier:"Extension", col:"var(--l4)",
+  intro:"Most of these need working out on paper first. The wrong answers are the ones you get by making common mistakes, so check your working before you click."}
+];
+const DATA = [[{"s": "AQA Jun 2022 · 2F", "q": "What is the pH of pure water?", "o": [{"t": "7", "c": 1, "f": ""}, {"t": "0", "c": 0, "f": ""}, {"t": "4", "c": 0, "f": ""}, {"t": "10", "c": 0, "f": ""}], "e": " Pure water is neutral, so its pH is 7."}, {"s": "Adapted from AQA Nov 2021 · 2F", "q": "Which substance is used to sterilise fresh water?", "o": [{"t": "Chlorine", "c": 1, "f": ""}, {"t": "Ammonia", "c": 0, "f": ""}, {"t": "Nitrogen", "c": 0, "f": ""}, {"t": "Carbon dioxide", "c": 0, "f": ""}], "e": " Chlorine, ozone or ultraviolet light are used to kill microbes."}, {"s": "New question", "q": "What is potable water?", "o": [{"t": "Water that is safe to drink", "c": 1, "f": ""}, {"t": "Pure water", "c": 0, "f": "Potable water is not pure. It contains dissolved substances."}, {"t": "Sea water", "c": 0, "f": ""}, {"t": "Waste water", "c": 0, "f": ""}], "e": " Potable water has low levels of dissolved salts and microbes."}, {"s": "AQA Nov 2020 · 2F", "q": "Paper plates are biodegradable and recyclable. Which stage of a life cycle assessment (LCA) would contain this information?", "o": [{"t": "Disposal at the end of useful life", "c": 1, "f": ""}, {"t": "Extracting and processing raw materials", "c": 0, "f": ""}, {"t": "Manufacturing and packaging", "c": 0, "f": ""}, {"t": "Use and operation during lifetime", "c": 0, "f": ""}], "e": " Biodegrading and recycling are about what happens when the product is finished with."}, {"s": "New question", "q": "Which of these is a finite resource?", "o": [{"t": "Crude oil", "c": 1, "f": ""}, {"t": "Wood", "c": 0, "f": "Trees can be replanted, so wood is renewable."}, {"t": "Cotton", "c": 0, "f": ""}, {"t": "Wool", "c": 0, "f": ""}], "e": " Finite resources are used faster than they are replaced, so they will run out."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "A country has very little rainfall, a long coastline and plentiful energy supplies. Which process could it use to obtain most of its potable water?", "o": [{"t": "Desalination of sea water", "c": 1, "f": ""}, {"t": "Filtering rainwater", "c": 0, "f": ""}, {"t": "Anaerobic digestion", "c": 0, "f": ""}, {"t": "Sedimentation of sewage", "c": 0, "f": ""}], "e": " Desalination removes the salt from sea water. It needs a lot of energy."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "Which piece of equipment is used to measure 50 cm<sup>3</sup> of sea water?", "o": [{"t": "Measuring cylinder", "c": 1, "f": ""}, {"t": "Balance", "c": 0, "f": "A balance measures mass."}, {"t": "Ruler", "c": 0, "f": ""}, {"t": "Thermometer", "c": 0, "f": ""}], "e": " A measuring cylinder measures volumes of liquid."}, {"s": "New question", "q": "When potable water is produced from fresh water, why is the water passed through filter beds?", "o": [{"t": "To remove solid particles", "c": 1, "f": ""}, {"t": "To kill microbes", "c": 0, "f": "That is sterilising."}, {"t": "To remove dissolved salts", "c": 0, "f": ""}, {"t": "To change the pH", "c": 0, "f": ""}], "e": " Filtering removes insoluble solids. Sterilising then kills the microbes."}, {"s": "AQA Nov 2021 · 2F", "q": "A student adds universal indicator solution to fresh water. The colour is green. What is the pH of this fresh water?", "o": [{"t": "7", "c": 1, "f": ""}, {"t": "1", "c": 0, "f": ""}, {"t": "4", "c": 0, "f": ""}, {"t": "14", "c": 0, "f": ""}], "e": " Green universal indicator means neutral, pH 7."}, {"s": "New question", "q": "Which of these is a renewable resource?", "o": [{"t": "Wood", "c": 1, "f": ""}, {"t": "Coal", "c": 0, "f": ""}, {"t": "Copper ore", "c": 0, "f": ""}, {"t": "Natural gas", "c": 0, "f": ""}], "e": " Wood can be replaced by growing more trees."}], [{"s": "AQA Jun 2022 · 2F", "q": "A student evaporated four 50 cm<sup>3</sup> samples of sea water. The masses of solid that remained were 1.73 g, 1.70 g, 1.75 g and 1.78 g. Calculate the mean mass.", "o": [{"t": "1.74 g", "c": 1, "f": ""}, {"t": "6.96 g", "c": 0, "f": "That is the total. Divide by 4."}, {"t": "1.75 g", "c": 0, "f": ""}, {"t": "1.72 g", "c": 0, "f": ""}], "e": " (1.73 + 1.70 + 1.75 + 1.78) ÷ 4 = 6.96 ÷ 4 = 1.74 g."}, {"s": "AQA Jun 2022 · 2F", "q": "A 50 cm<sup>3</sup> sample of sea water contained 1.50 g of dissolved solids. Calculate the mass of dissolved solids in 1000 cm<sup>3</sup> of this sea water.", "o": [{"t": "30 g", "c": 1, "f": ""}, {"t": "75 g", "c": 0, "f": "You multiplied by 50. 1000 cm<sup>3</sup> is 20 times bigger than 50 cm<sup>3</sup>."}, {"t": "0.03 g", "c": 0, "f": "You divided. A bigger volume contains more solid."}, {"t": "1500 g", "c": 0, "f": ""}], "e": " 1000 ÷ 50 = 20. 1.50 × 20 = 30 g."}, {"s": "AQA Nov 2021 · 2F", "q": "<table><tr><th></th><th>Mass in g</th></tr><tr><td>Evaporating dish</td><td>30.44</td></tr><tr><td>Evaporating dish and salt</td><td>30.49</td></tr></table>The student used 50 cm<sup>3</sup> of sea water. Calculate the mass of salt in 1000 cm<sup>3</sup> of this sea water.", "o": [{"t": "1.0 g", "c": 1, "f": ""}, {"t": "0.05 g", "c": 0, "f": "That is the salt in 50 cm<sup>3</sup>. Scale up to 1000 cm<sup>3</sup>."}, {"t": "609.8 g", "c": 0, "f": "You did not subtract the mass of the dish first."}, {"t": "2.5 g", "c": 0, "f": ""}], "e": " Salt = 30.49 − 30.44 = 0.05 g. 1000 ÷ 50 = 20. 0.05 × 20 = 1.0 g."}, {"s": "Adapted from AQA Nov 2021 · 2F", "q": "Sea water is evaporated to leave salt. How can a student show that the salt is completely dry?", "o": [{"t": "Heat and weigh again until the mass stops changing.", "c": 1, "f": ""}, {"t": "Filter the sea water again.", "c": 0, "f": ""}, {"t": "Measure the volume of sea water again.", "c": 0, "f": ""}, {"t": "Weigh the empty evaporating dish again.", "c": 0, "f": ""}], "e": " If the mass stays the same after more heating, all the water has gone. This is heating to constant mass."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "In waste water treatment, how is the solid sewage sludge processed?", "o": [{"t": "Anaerobic digestion", "c": 1, "f": ""}, {"t": "Aerobic biological treatment", "c": 0, "f": "That is for the liquid effluent."}, {"t": "Screening", "c": 0, "f": ""}, {"t": "Grit removal", "c": 0, "f": ""}], "e": " Sludge is digested by bacteria without oxygen. This produces methane (biogas)."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "In waste water treatment, how is the liquid effluent processed?", "o": [{"t": "Aerobic biological treatment", "c": 1, "f": ""}, {"t": "Anaerobic digestion", "c": 0, "f": "That is for the sewage sludge."}, {"t": "Screening", "c": 0, "f": ""}, {"t": "Distillation", "c": 0, "f": ""}], "e": " Air is bubbled through so that bacteria can break down the organic matter using oxygen."}, {"s": "Adapted from AQA Nov 2021 · 2F", "q": "Water obtained by distillation does not need to be sterilised. Why?", "o": [{"t": "Boiling the water kills the microbes.", "c": 1, "f": ""}, {"t": "Distillation adds chlorine to the water.", "c": 0, "f": ""}, {"t": "The salt kills the microbes.", "c": 0, "f": ""}, {"t": "The condenser filters out the microbes.", "c": 0, "f": ""}], "e": " The water is boiled to make steam, so any microbes are killed."}, {"s": "AQA Jun 2022 · 2F", "q": "A carton is made using 40 cm<sup>3</sup> of cardboard. The density of the cardboard is 0.40 g/cm<sup>3</sup>. Calculate the mass of the carton.<br>density = mass ÷ volume", "o": [{"t": "16 g", "c": 1, "f": ""}, {"t": "100 g", "c": 0, "f": "You divided volume by density. Rearrange: mass = density × volume."}, {"t": "0.01 g", "c": 0, "f": "You divided density by volume."}, {"t": "40.4 g", "c": 0, "f": ""}], "e": " mass = density × volume = 0.40 × 40 = 16 g."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "Why is recycling scrap copper more sustainable than extracting copper from copper ores?", "o": [{"t": "It conserves copper ores and uses less energy.", "c": 1, "f": ""}, {"t": "Recycled copper is a better conductor.", "c": 0, "f": ""}, {"t": "Copper ores are renewable.", "c": 0, "f": ""}, {"t": "Recycling produces purer copper.", "c": 0, "f": ""}], "e": " Recycling also means less mining and less waste going to landfill."}, {"s": "New question", "q": "What is the correct order for treating sewage?", "o": [{"t": "Screening and grit removal → sedimentation → biological treatment", "c": 1, "f": ""}, {"t": "Sedimentation → screening and grit removal → biological treatment", "c": 0, "f": ""}, {"t": "Biological treatment → sedimentation → screening and grit removal", "c": 0, "f": ""}, {"t": "Screening and grit removal → biological treatment → sedimentation", "c": 0, "f": ""}], "e": " Large objects and grit come out first. Sedimentation then separates the sludge from the effluent, and both are treated by bacteria."}], [{"s": "AQA Jun 2022 · 2H", "q": "Before treatment, sea water contains Na<sup>+</sup> at 0.5 mol/dm<sup>3</sup> and Cl<sup>−</sup> at 0.5 mol/dm<sup>3</sup>. The sea water is desalinated by reverse osmosis. Which pair of concentrations could it have afterwards?", "o": [{"t": "Na<sup>+</sup> : 0.003 mol/dm<sup>3</sup> &nbsp; Cl<sup>−</sup> : 0.003 mol/dm<sup>3</sup>", "c": 1, "f": ""}, {"t": "Na<sup>+</sup> : 0.003 mol/dm<sup>3</sup> &nbsp; Cl<sup>−</sup> : 0.5 mol/dm<sup>3</sup>", "c": 0, "f": ""}, {"t": "Na<sup>+</sup> : 0.5 mol/dm<sup>3</sup> &nbsp; Cl<sup>−</sup> : 0.003 mol/dm<sup>3</sup>", "c": 0, "f": ""}, {"t": "Na<sup>+</sup> : 0.5 mol/dm<sup>3</sup> &nbsp; Cl<sup>−</sup> : 0.5 mol/dm<sup>3</sup>", "c": 0, "f": "Nothing has been removed."}], "e": " Desalination removes dissolved salt, so both ions fall to a low concentration."}, {"s": "AQA Nov 2020 · 2H", "q": "<table><tr><th>Disposal method in 2010</th><th>Mass</th></tr><tr><td>Used as fertiliser</td><td>1118</td></tr><tr><td>Sent to landfill</td><td>9</td></tr><tr><td>Burned</td><td>260</td></tr><tr><td>Other methods</td><td>26</td></tr><tr><td>Total</td><td>1413</td></tr></table>The table shows the mass of processed sewage sludge in millions of kilograms. Calculate the percentage that was burned in 2010. Give your answer to 3 significant figures.", "o": [{"t": "18.4%", "c": 1, "f": ""}, {"t": "18.40%", "c": 0, "f": "That is 4 significant figures."}, {"t": "0.184%", "c": 0, "f": "You did not multiply by 100."}, {"t": "5.43%", "c": 0, "f": "That is upside down."}], "e": " 260 ÷ 1413 × 100 = 18.40… = 18.4% to 3 significant figures."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Ground water is filtered. Why does filtration not change the concentration of sodium ions and chloride ions?", "o": [{"t": "The ions are dissolved, so they pass through the filter.", "c": 1, "f": ""}, {"t": "The ions are too big to pass through the filter.", "c": 0, "f": ""}, {"t": "The ions react with the filter.", "c": 0, "f": ""}, {"t": "The filter adds the same number of ions as it removes.", "c": 0, "f": ""}], "e": " Filtration only removes insoluble solids."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "After filtering, ground water is exposed to ultraviolet light. Why?", "o": [{"t": "To kill microbes, so the water is safe to drink", "c": 1, "f": ""}, {"t": "To remove dissolved salts", "c": 0, "f": ""}, {"t": "To remove insoluble solids", "c": 0, "f": ""}, {"t": "To make the water neutral", "c": 0, "f": ""}], "e": " This is sterilisation. Chlorine and ozone can also be used."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "How is copper extracted from low-grade ores by phytomining?", "o": [{"t": "Plants absorb copper compounds, then the plants are harvested and burned to give ash containing copper compounds.", "c": 1, "f": ""}, {"t": "Bacteria produce a solution containing copper compounds.", "c": 0, "f": "That is bioleaching."}, {"t": "The ore is heated with carbon in a furnace.", "c": 0, "f": ""}, {"t": "Plants are grown on the ore and their leaves are electrolysed.", "c": 0, "f": ""}], "e": " The copper is then obtained from the ash, for example by dissolving it in acid and using electrolysis or displacement with scrap iron."}, {"s": "Adapted from AQA Jun 2023 · 2H", "q": "What is meant by bioleaching?", "o": [{"t": "Bacteria are used to produce a solution (leachate) that contains metal compounds.", "c": 1, "f": ""}, {"t": "Plants are used to absorb metal compounds from the soil.", "c": 0, "f": "That is phytomining."}, {"t": "Bacteria are used to break down sewage sludge.", "c": 0, "f": ""}, {"t": "Metal ores are washed with acid rain.", "c": 0, "f": ""}], "e": " The metal is then obtained from the leachate solution."}, {"s": "Adapted from AQA Nov 2021 · 2H", "q": "Why has phytomining not been widely used to extract copper?", "o": [{"t": "It is very slow, because the plants take a long time to grow.", "c": 1, "f": ""}, {"t": "It needs very high temperatures.", "c": 0, "f": ""}, {"t": "It only works with high-grade ores.", "c": 0, "f": ""}, {"t": "It produces large amounts of sulfur dioxide.", "c": 0, "f": ""}], "e": " It also needs a large area of land."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "Which piece of information would help to produce a complete life cycle assessment (LCA) for a food plate?", "o": [{"t": "The energy needed to extract and process the raw materials", "c": 1, "f": ""}, {"t": "The colour of the plate", "c": 0, "f": ""}, {"t": "The price of the plate in a shop", "c": 0, "f": ""}, {"t": "The name of the company that makes it", "c": 0, "f": ""}], "e": " An LCA looks at energy, water, resources and waste at every stage: raw materials, manufacture, use and disposal, including transport."}, {"s": "New question", "q": "Copper compounds are in solution after bioleaching. How can copper metal be obtained from the solution?", "o": [{"t": "By electrolysis, or by displacement using scrap iron", "c": 1, "f": ""}, {"t": "By filtration, or by evaporation", "c": 0, "f": ""}, {"t": "By distillation, or by chromatography", "c": 0, "f": ""}, {"t": "By displacement using scrap silver", "c": 0, "f": ""}], "e": " Iron is more reactive than copper, so it displaces copper from the solution. Scrap iron is cheap."}, {"s": "New question", "q": "Sea water can be desalinated by distillation or by reverse osmosis. What is the main disadvantage of both methods?", "o": [{"t": "They need large amounts of energy.", "c": 1, "f": ""}, {"t": "They leave microbes in the water.", "c": 0, "f": ""}, {"t": "They only work on fresh water.", "c": 0, "f": ""}, {"t": "They add salt to the water.", "c": 0, "f": ""}], "e": " This makes desalination expensive, so it is only used where fresh water is in short supply."}], [{"s": "Adapted from AQA Jun 2022 · 2H", "q": "The table shows information about milk bottles of equal volume.<table><tr><th></th><th>Glass</th><th>Polymer</th></tr><tr><td>Energy needed to process raw materials in kJ</td><td>6750</td><td>1710</td></tr><tr><td>Energy needed to manufacture bottle in kJ</td><td>750</td><td>90</td></tr><tr><td>Mass of bottle in g</td><td>200</td><td>20</td></tr><tr><td>Mean number of times used</td><td>25</td><td>1</td></tr></table>How many times more energy per use does a polymer bottle need than a glass bottle?", "o": [{"t": "6 times", "c": 1, "f": ""}, {"t": "0.24 times", "c": 0, "f": "That compares the total energy (1800 ÷ 7500) without sharing it over 25 uses."}, {"t": "4.2 times", "c": 0, "f": "That is glass ÷ polymer for one bottle, ignoring the 25 uses."}, {"t": "150 times", "c": 0, "f": "Divide the glass total by 25, not the polymer total."}], "e": " Glass: (6750 + 750) ÷ 25 = 300 kJ per use. Polymer: (1710 + 90) ÷ 1 = 1800 kJ per use. 1800 ÷ 300 = 6."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "A glass milk bottle has a mass of 200 g and is used 25 times. A polymer milk bottle has a mass of 20 g and is used once. Which statement is correct?", "o": [{"t": "Glass uses 8 g of material per use, which is less than the polymer.", "c": 1, "f": ""}, {"t": "Glass uses 200 g of material per use, which is more than the polymer.", "c": 0, "f": "Share the 200 g over the 25 uses."}, {"t": "Glass uses 0.125 g of material per use, which is less than the polymer.", "c": 0, "f": "That is 25 ÷ 200. It is upside down."}, {"t": "Both use the same mass of material per use.", "c": 0, "f": ""}], "e": " Glass: 200 ÷ 25 = 8 g per use. Polymer: 20 ÷ 1 = 20 g per use."}, {"s": "New question", "q": "Scrap iron is used to displace copper from copper sulfate solution.<br>Fe + CuSO<sub>4</sub> → FeSO<sub>4</sub> + Cu<br>What mass of iron is needed to produce 12.7 g of copper?<br>A<sub>r</sub>: Fe = 56 &nbsp; Cu = 63.5", "o": [{"t": "11.2 g", "c": 1, "f": ""}, {"t": "12.7 g", "c": 0, "f": "The moles are equal, but the masses are not."}, {"t": "14.4 g", "c": 0, "f": "You multiplied by 63.5 ÷ 56. It is upside down."}, {"t": "5.6 g", "c": 0, "f": "12.7 g of copper is 0.2 mol, not 0.1 mol."}], "e": " Moles of Cu = 12.7 ÷ 63.5 = 0.2. Ratio 1 : 1, so 0.2 mol of Fe. Mass = 0.2 × 56 = 11.2 g."}, {"s": "AQA Jun 2023 · 2H", "q": "Chalcopyrite contains a compound with the formula CuFeS<sub>2</sub>. Calculate the percentage by mass of copper in CuFeS<sub>2</sub>.<br>Relative atomic masses (A<sub>r</sub>): S = 32 &nbsp; Fe = 56 &nbsp; Cu = 63.5", "o": [{"t": "34.6%", "c": 1, "f": ""}, {"t": "41.9%", "c": 0, "f": "You used one sulfur atom. There are two."}, {"t": "25.0%", "c": 0, "f": "That is the fraction of the atoms that are copper (1 out of 4), not the percentage by mass."}, {"t": "53.1%", "c": 0, "f": "You left out the sulfur from the M<sub>r</sub>."}], "e": " M<sub>r</sub> = 63.5 + 56 + (2 × 32) = 183.5. 63.5 ÷ 183.5 × 100 = 34.6%."}, {"s": "New question", "q": "A low-grade ore contains 0.50% copper by mass. What mass of ore is needed to obtain 1 tonne of copper?", "o": [{"t": "200 tonnes", "c": 1, "f": ""}, {"t": "2 tonnes", "c": 0, "f": "You used 50% instead of 0.50%."}, {"t": "0.005 tonnes", "c": 0, "f": "That is 0.50% of 1 tonne. You need far more ore than copper."}, {"t": "50 tonnes", "c": 0, "f": "100 ÷ 0.50 is 200, not 50."}], "e": " 0.50% = 0.0050. Mass of ore = 1 ÷ 0.0050 = 200 tonnes. This is why low-grade ores produce so much waste."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "<table><tr><th></th><th>Paper</th><th>Ceramics</th></tr><tr><td>Number of plates in one box</td><td>500</td><td>50</td></tr><tr><td>Average number of times each plate is used</td><td>1</td><td>1000</td></tr></table>How many boxes of paper plates give the same number of uses as one box of ceramic plates?", "o": [{"t": "100", "c": 1, "f": ""}, {"t": "10", "c": 0, "f": "That compares 500 with 50 and ignores how many times each plate is used."}, {"t": "2", "c": 0, "f": "That is 1000 ÷ 500. Multiply the plates by the uses first."}, {"t": "1000", "c": 0, "f": "Each box of paper plates gives 500 uses, not 50."}], "e": " Ceramic: 50 × 1000 = 50 000 uses. Paper: 500 × 1 = 500 uses per box. 50 000 ÷ 500 = 100 boxes."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Sea water contains sodium chloride at a concentration of 0.5 mol/dm<sup>3</sup>. What mass of sodium chloride is dissolved in 1 dm<sup>3</sup> of sea water?<br>A<sub>r</sub>: Na = 23 &nbsp; Cl = 35.5", "o": [{"t": "29.25 g", "c": 1, "f": ""}, {"t": "58.5 g", "c": 0, "f": "That is 1 mole. There is 0.5 mol in 1 dm<sup>3</sup>."}, {"t": "117 g", "c": 0, "f": "You divided by 0.5. Multiply."}, {"t": "11.5 g", "c": 0, "f": "That is the mass of the sodium only."}], "e": " M<sub>r</sub> of NaCl = 58.5. Mass = moles × M<sub>r</sub> = 0.5 × 58.5 = 29.25 g."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Reverse osmosis lowers the concentration of sodium ions in sea water from 0.5 mol/dm<sup>3</sup> to 0.003 mol/dm<sup>3</sup>. What percentage of the sodium ions has been removed?", "o": [{"t": "99.4%", "c": 1, "f": ""}, {"t": "0.6%", "c": 0, "f": "That is the percentage left in the water."}, {"t": "49.7%", "c": 0, "f": "You did not divide by the starting concentration."}, {"t": "166%", "c": 0, "f": "That is upside down."}], "e": " Removed = 0.5 − 0.003 = 0.497. 0.497 ÷ 0.5 × 100 = 99.4%."}, {"s": "New question", "q": "Why are life cycle assessments (LCAs) not completely objective?", "o": [{"t": "Giving a numerical value to the effects of pollutants needs value judgements.", "c": 1, "f": ""}, {"t": "The energy used cannot be measured.", "c": 0, "f": ""}, {"t": "The mass of waste cannot be measured.", "c": 0, "f": ""}, {"t": "LCAs only look at the disposal of a product.", "c": 0, "f": ""}], "e": " Energy, water, resources and waste can be measured fairly easily. The effects of pollution are harder to put a number on, and shortened LCAs can be misused in adverts."}, {"s": "New question", "q": "Copper is obtained from a solution of copper compounds by electrolysis. Which half equation shows what happens, and at which electrode?", "o": [{"t": "Cu<sup>2+</sup> + 2e<sup>−</sup> → Cu at the negative electrode", "c": 1, "f": ""}, {"t": "Cu<sup>2+</sup> + 2e<sup>−</sup> → Cu at the positive electrode", "c": 0, "f": "Positive ions are attracted to the negative electrode."}, {"t": "Cu → Cu<sup>2+</sup> + 2e<sup>−</sup> at the negative electrode", "c": 0, "f": "That shows copper atoms losing electrons. The ions need to gain electrons to become atoms."}, {"t": "Cu<sup>2+</sup> + e<sup>−</sup> → Cu at the negative electrode", "c": 0, "f": "The charges do not balance. A 2+ ion needs two electrons."}], "e": " Copper ions are positive, so they move to the negative electrode (cathode), where they gain electrons. This is reduction."}]];
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem("mcq-"+TOPIC) || "{}"); } catch(e) { store = {}; }
+function save(){ try { localStorage.setItem("mcq-"+TOPIC, JSON.stringify(store)); } catch(e) {} }
+
+const orders = DATA.map(set => set.map(q => shuffle(q.o.map((_,i)=>i))));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let cur = 0;
+const tabs = document.getElementById("tabs"), main = document.getElementById("main");
+
+function levelScore(l){
+  const ans = store[l] || {}; let s=0, n=0;
+  DATA[l].forEach((q,i)=>{ if(ans[i]!==undefined){ n++; if(q.o[ans[i]].c) s++; } });
+  return {s,n};
+}
+function drawTabs(){
+  tabs.innerHTML = "";
+  LEVELS.forEach((L,l)=>{
+    const b = document.createElement("button");
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", l===cur);
+    b.style.setProperty("--c", L.col);
+    const {s,n} = levelScore(l);
+    b.innerHTML = `<span class="sc">${n? s+"/10":""}</span><span class="lv">${L.name}</span><span class="tier">${L.tier}</span>`;
+    b.onclick = ()=>{ cur=l; render(); window.scrollTo({top:0}); };
+    tabs.appendChild(b);
+  });
+}
+function render(){
+  const L = LEVELS[cur]; document.body.style.setProperty("--c", L.col);
+  drawTabs();
+  const ans = store[cur] || {};
+  let h = `<div class="intro"><b>${L.name} · ${L.tier}.</b> ${L.intro} Your first click counts.</div>`;
+  DATA[cur].forEach((q,i)=>{
+    h += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">Q${i+1}</span><span class="src">${q.s}</span></div><div class="stem">${q.q}</div><div class="opts">`;
+    orders[cur][i].forEach((oi,k)=>{
+      const o = q.o[oi]; let cls="";
+      if(ans[i]!==undefined){ if(o.c) cls="right"; else if(ans[i]===oi) cls="wrong"; }
+      h += `<button class="opt ${cls}" data-q="${i}" data-o="${oi}" ${ans[i]!==undefined?"disabled":""}><span class="let">${"ABCD"[k]}</span><span>${o.t}</span></button>`;
+    });
+    h += `</div><div class="fb" id="fb${i}"></div></div>`;
+  });
+  h += `<div class="done" id="done"></div>`;
+  main.innerHTML = h;
+  main.querySelectorAll(".opt").forEach(b=> b.onclick = ()=> choose(+b.dataset.q, +b.dataset.o));
+  DATA[cur].forEach((q,i)=>{ if(ans[i]!==undefined) showFb(i, ans[i]); });
+  update();
+}
+function choose(i, oi){
+  store[cur] = store[cur] || {};
+  if(store[cur][i]!==undefined) return;
+  store[cur][i] = oi; save();
+  const box = document.getElementById("q"+i);
+  box.querySelectorAll(".opt").forEach(b=>{
+    b.disabled = true; const o = DATA[cur][i].o[+b.dataset.o];
+    if(o.c) b.classList.add("right"); else if(+b.dataset.o===oi) b.classList.add("wrong");
+  });
+  showFb(i, oi); update(); drawTabs();
+}
+function showFb(i, oi){
+  const q = DATA[cur][i], o = q.o[oi], fb = document.getElementById("fb"+i);
+  const right = q.o.find(x=>x.c);
+  fb.className = "fb show " + (o.c ? "ok" : "no");
+  fb.innerHTML = o.c
+    ? `<b>Correct.</b>${q.e}`
+    : `<b>Not quite – the answer is: ${right.t}</b>${o.f ? o.f+" " : ""}${q.e}`;
+}
+function update(){
+  const {s,n} = levelScore(cur);
+  document.getElementById("score").textContent = `${s} / 10`;
+  document.getElementById("answered").textContent = `${n} answered`;
+  document.getElementById("prog").style.width = (n*10)+"%";
+  const done = document.getElementById("done");
+  if(n===10){
+    const ans = store[cur]; const wrong = DATA[cur].map((q,i)=>({q,i})).filter(x=>!x.q.o[ans[x.i]].c);
+    let h = `<h2>${LEVELS[cur].name} done: ${s} / 10</h2>`;
+    if(!wrong.length){ h += `<p>Full marks. ${cur<3 ? "Try "+LEVELS[cur+1].name+" next." : "Excellent work."}</p>`; }
+    else {
+      h += `<p>Copy these into your fix-it table: write the question in column 1, leave column 2 blank to answer next time, and copy the correct answer into column 3.</p>
+      <table class="fix"><tr><th>Question</th><th>My answer next time</th><th>Correct answer</th></tr>`;
+      wrong.forEach(x=>{ h += `<tr><td>${x.q.q.replace(/<table[\s\S]*?<\/table>/g," [see table] ")}</td><td></td><td>${x.q.o.find(o=>o.c).t}</td></tr>`; });
+      h += `</table>`;
+    }
+    done.innerHTML = h; done.classList.add("show");
+  } else done.classList.remove("show");
+}
+document.getElementById("reset").onclick = ()=>{
+  delete store[cur]; save(); orders[cur] = DATA[cur].map(q=>shuffle(q.o.map((_,i)=>i))); render();
+};
+render();
+</script>
+</body>
+</html>

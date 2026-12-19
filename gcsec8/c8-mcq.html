@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C8 Chemical analysis – Multiple choice</title>
+<style>
+:root{
+  --bg:#f3ecdf; --paper:#fffaf0; --ink:#3b2a1a; --muted:#7a6650; --line:#dccdb4;
+  --accent:#8b5a2b; --accent-soft:#efe1cb; --good:#3f7d3a; --good-soft:#e3f0dc;
+  --bad:#a33a2a; --bad-soft:#f6e0da; --l1:#5d8a4a; --l2:#3d7a8a; --l3:#8b5a2b; --l4:#7a3b5c;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#211a13; --paper:#2c241b; --ink:#f1e7d6; --muted:#b9a68c; --line:#4a3d2e;
+    --accent:#d39a5e; --accent-soft:#3b2f22; --good:#8cc47c; --good-soft:#2a3a24;
+    --bad:#e98b78; --bad-soft:#43261f; --l1:#8cc47c; --l2:#7cc0cf; --l3:#d39a5e; --l4:#d495b6; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:22px 20px 10px;max-width:900px;margin:0 auto}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:normal;font-size:1.75rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:.95rem;margin:0}
+nav{max-width:900px;margin:12px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap}
+nav button{flex:1 1 150px;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit}
+nav button .lv{font-family:Georgia,serif;font-size:1.1rem;display:block}
+nav button .tier{font-size:.8rem;color:var(--muted)}
+nav button .sc{float:right;font-size:.85rem;font-weight:600}
+nav button[aria-selected="true"]{border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
+main{max-width:900px;margin:0 auto;padding:16px 20px 60px}
+.intro{background:var(--accent-soft);border-left:5px solid var(--c);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.95rem}
+.q{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:6px}
+.qn{font-family:Georgia,serif;font-size:1.05rem;color:var(--c);font-weight:bold}
+.src{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
+.stem{margin:0 0 10px}
+.stem table{border-collapse:collapse;margin:8px 0;font-size:.92rem}
+.stem th,.stem td{border:1px solid var(--line);padding:4px 9px;text-align:center}
+.stem th{background:var(--accent-soft)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit}
+.opt:hover:not([disabled]){border-color:var(--c)}
+.opt .let{font-weight:700;color:var(--c);min-width:1.2em}
+.opt[disabled]{cursor:default}
+.opt.right{border-color:var(--good);background:var(--good-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.fb{margin-top:10px;padding:9px 12px;border-radius:8px;font-size:.93rem;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--good-soft);border-left:4px solid var(--good)}
+.fb.no{background:var(--bad-soft);border-left:4px solid var(--bad)}
+.fb b{display:block;margin-bottom:2px}
+.bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--line);padding:10px 20px;display:flex;justify-content:center}
+.bar .in{max-width:860px;width:100%;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.score{font-family:Georgia,serif;font-size:1.25rem}
+.prog{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden;min-width:120px}
+.prog i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.btn{border:2px solid var(--c);background:transparent;color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit;font-size:.92rem}
+.done{background:var(--paper);border:2px solid var(--c);border-radius:12px;padding:16px 18px;margin-top:20px;display:none}
+.done.show{display:block}
+.done h2{font-family:Georgia,serif;font-weight:normal;margin:0 0 6px}
+.fix{width:100%;border-collapse:collapse;margin-top:10px;font-size:.92rem}
+.fix th,.fix td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
+.fix th{background:var(--accent-soft)}
+.fix td:nth-child(2){width:30%}
+sub,sup{font-size:.72em}
+@media print{nav,.bar,.btn{display:none}.q{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>C8 Chemical analysis</h1>
+  <p class="sub">AQA GCSE Combined Science: Trilogy – Chemistry · four 10-mark multiple choice sets</p>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main id="main"></main>
+<div class="bar"><div class="in">
+  <span class="score" id="score">0 / 10</span>
+  <div class="prog"><i id="prog"></i></div>
+  <span id="answered" style="font-size:.9rem;color:var(--muted)">0 answered</span>
+  <button class="btn" id="reset">Reset this level</button>
+</div></div>
+<script>
+const TOPIC = "gcsec8";
+const LEVELS = [
+ {name:"Level 1", tier:"Foundation – starter", col:"var(--l1)",
+  intro:"Recall questions. Aim for 10/10 before moving on."},
+ {name:"Level 2", tier:"Foundation", col:"var(--l2)",
+  intro:"Foundation-tier exam standard. Read every option before you choose."},
+ {name:"Level 3", tier:"Higher", col:"var(--l3)",
+  intro:"Higher-tier exam standard: explanations, data and some calculations. Have a calculator and periodic table ready."},
+ {name:"Level 4", tier:"Extension", col:"var(--l4)",
+  intro:"Most of these need working out on paper first. The wrong answers are the ones you get by making common mistakes, so check your working before you click."}
+];
+const DATA = [[{"s": "AQA Jun 2023 · 2F", "q": "A student tested a gas. What is used to prove that the gas is oxygen?", "o": [{"t": "A glowing splint", "c": 1, "f": ""}, {"t": "Damp litmus paper", "c": 0, "f": "That is the test for chlorine."}, {"t": "Bromine water", "c": 0, "f": ""}], "e": " A glowing splint relights in oxygen."}, {"s": "AQA Nov 2020 · 2F", "q": "Which test is used to identify carbon dioxide gas?", "o": [{"t": "Limewater turns milky", "c": 1, "f": ""}, {"t": "A burning splint pops", "c": 0, "f": "That is hydrogen."}, {"t": "A glowing splint relights", "c": 0, "f": "That is oxygen."}, {"t": "Damp litmus paper is bleached", "c": 0, "f": "That is chlorine."}], "e": " Bubble the gas through limewater. It turns milky (cloudy)."}, {"s": "AQA Nov 2020 · 2F", "q": "Green ink contains 85% yellow dye and 15% blue dye. Which word correctly describes the green ink?", "o": [{"t": "Formulation", "c": 1, "f": ""}, {"t": "Compound", "c": 0, "f": "The dyes are mixed, not chemically joined."}, {"t": "Element", "c": 0, "f": ""}, {"t": "Solvent", "c": 0, "f": ""}], "e": " A formulation is a mixture designed as a useful product, with each part in a measured quantity."}, {"s": "AQA Nov 2021 · 2F", "q": "What is the stationary phase in paper chromatography?", "o": [{"t": "Paper", "c": 1, "f": ""}, {"t": "Solvent", "c": 0, "f": "The solvent moves, so it is the mobile phase."}, {"t": "Dye", "c": 0, "f": ""}, {"t": "Beaker", "c": 0, "f": ""}], "e": " Stationary means it does not move. The paper stays still."}, {"s": "Adapted from AQA Jun 2022 · 2F", "q": "What is the boiling point of pure water?", "o": [{"t": "100 °C", "c": 1, "f": ""}, {"t": "0 °C", "c": 0, "f": ""}, {"t": "25 °C", "c": 0, "f": ""}, {"t": "10 °C", "c": 0, "f": ""}], "e": " Pure water boils at exactly 100 °C and melts at exactly 0 °C."}, {"s": "Adapted from AQA Jun 2023 · 2F", "q": "What is the test for hydrogen gas, and its result?", "o": [{"t": "A burning splint gives a squeaky pop.", "c": 1, "f": ""}, {"t": "A glowing splint relights.", "c": 0, "f": "That is oxygen."}, {"t": "A glowing splint gives a squeaky pop.", "c": 0, "f": "The splint must be burning, not glowing."}, {"t": "Limewater turns milky.", "c": 0, "f": ""}], "e": " Hold a burning splint at the open end of the test tube."}, {"s": "Adapted from AQA Nov 2021 · 2F", "q": "What is the test for chlorine gas, and its result?", "o": [{"t": "Damp litmus paper is bleached and turns white.", "c": 1, "f": ""}, {"t": "Damp litmus paper turns blue.", "c": 0, "f": "Chlorine bleaches the paper."}, {"t": "A burning splint gives a squeaky pop.", "c": 0, "f": ""}, {"t": "Limewater turns milky.", "c": 0, "f": ""}], "e": " The litmus paper must be damp."}, {"s": "New question", "q": "In chemistry, what is a pure substance?", "o": [{"t": "A single element or a single compound, not mixed with anything else", "c": 1, "f": ""}, {"t": "A substance that has had nothing added to it, such as pure milk", "c": 0, "f": "That is the everyday meaning. Milk is a mixture."}, {"t": "A substance that is safe to eat or drink", "c": 0, "f": ""}, {"t": "Any substance found in nature", "c": 0, "f": ""}], "e": " For example, pure water contains only H<sub>2</sub>O molecules."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "What is the mobile phase in paper chromatography?", "o": [{"t": "Solvent", "c": 1, "f": ""}, {"t": "Paper", "c": 0, "f": "The paper does not move, so it is the stationary phase."}, {"t": "Ink", "c": 0, "f": ""}, {"t": "Start line", "c": 0, "f": ""}], "e": " Mobile means moving. The solvent moves up the paper."}, {"s": "AQA Jun 2023 · 2F", "q": "Limewater is an aqueous solution of…", "o": [{"t": "calcium hydroxide", "c": 1, "f": ""}, {"t": "calcium chloride", "c": 0, "f": ""}, {"t": "calcium nitrate", "c": 0, "f": ""}, {"t": "calcium sulfate", "c": 0, "f": ""}], "e": " Limewater is calcium hydroxide solution. Carbon dioxide reacts with it to make a white precipitate of calcium carbonate."}], [{"s": "AQA Nov 2020 · 2F", "q": "The blue dye moved 2.7 cm and the solvent moved 9.0 cm. Calculate the R<sub>f</sub> value of the blue dye.<br>R<sub>f</sub> = distance moved by dye ÷ distance moved by solvent", "o": [{"t": "0.30", "c": 1, "f": ""}, {"t": "3.3", "c": 0, "f": "That is upside down. An R<sub>f</sub> value is always less than 1."}, {"t": "6.3", "c": 0, "f": "You subtracted. Divide."}, {"t": "24.3", "c": 0, "f": "You multiplied. Divide."}], "e": " 2.7 ÷ 9.0 = 0.30. R<sub>f</sub> has no unit."}, {"s": "AQA Nov 2020 · 2F", "q": "Green ink contains 85% yellow dye and 15% blue dye. The chromatography is repeated with ink containing 75% yellow dye and 25% blue dye. What would happen to the R<sub>f</sub> value of the yellow dye?", "o": [{"t": "The R<sub>f</sub> value would stay the same.", "c": 1, "f": ""}, {"t": "The R<sub>f</sub> value would decrease.", "c": 0, "f": ""}, {"t": "The R<sub>f</sub> value would increase.", "c": 0, "f": ""}], "e": " The R<sub>f</sub> value depends on the substance, the solvent and the paper. It does not depend on how much of the substance there is."}, {"s": "AQA Nov 2021 · 2F", "q": "Two students investigated the same dye using paper chromatography. Their R<sub>f</sub> values were different. How did the students’ investigations differ?", "o": [{"t": "Different solvent used", "c": 1, "f": ""}, {"t": "Different length of paper used", "c": 0, "f": "R<sub>f</sub> is a ratio, so the length of the paper does not change it."}, {"t": "Different period of time used", "c": 0, "f": "The dye and the solvent both travel further, so the ratio stays the same."}, {"t": "Different size of beaker used", "c": 0, "f": ""}], "e": " A dye has a different solubility in a different solvent, so it travels a different fraction of the distance."}, {"s": "Adapted from AQA Jun 2023 · 2F", "q": "How does a chromatogram show that an orange dye is <b>not</b> a pure substance?", "o": [{"t": "There is more than one spot.", "c": 1, "f": ""}, {"t": "There is only one spot.", "c": 0, "f": "One spot suggests a pure substance."}, {"t": "The spot is above the start line.", "c": 0, "f": ""}, {"t": "The solvent reaches the top of the paper.", "c": 0, "f": ""}], "e": " Each spot is a different substance, so more than one spot means a mixture."}, {"s": "AQA Nov 2020 · 2F", "q": "Green ink contains 85% yellow dye and 15% blue dye. What is the simplest whole number ratio of yellow dye : blue dye?", "o": [{"t": "17 : 3", "c": 1, "f": ""}, {"t": "85 : 15", "c": 0, "f": "Correct, but not simplified. Divide both by 5."}, {"t": "3 : 17", "c": 0, "f": "That is blue : yellow."}, {"t": "5.7 : 1", "c": 0, "f": ""}], "e": " 85 : 15. Divide both by 5 to get 17 : 3."}, {"s": "New question", "q": "Why is the start line drawn in pencil?", "o": [{"t": "Pencil does not dissolve in the solvent.", "c": 1, "f": ""}, {"t": "Pencil is easier to rub out.", "c": 0, "f": "That's not the scientific reason."}, {"t": "Pencil is a pure substance.", "c": 0, "f": ""}, {"t": "Pencil makes the solvent move faster.", "c": 0, "f": ""}], "e": " Ink would dissolve and move up the paper with the sample."}, {"s": "New question", "q": "A pure substance melts at 122 °C. How would an impure sample of it melt?", "o": [{"t": "At a lower temperature and over a range of temperatures", "c": 1, "f": ""}, {"t": "At exactly 122 °C", "c": 0, "f": ""}, {"t": "At a higher temperature and at one exact temperature", "c": 0, "f": ""}, {"t": "It would not melt", "c": 0, "f": ""}], "e": " Pure substances melt and boil at specific temperatures. Impurities lower the melting point and make it melt over a range."}, {"s": "New question", "q": "Which of these is a formulation?", "o": [{"t": "Paint", "c": 1, "f": ""}, {"t": "Water", "c": 0, "f": "Water is a compound."}, {"t": "Oxygen", "c": 0, "f": "Oxygen is an element."}, {"t": "Sodium chloride", "c": 0, "f": "Sodium chloride is a compound."}], "e": " Fuels, cleaning agents, paints, medicines, alloys, fertilisers and foods are formulations."}, {"s": "New question", "q": "In chromatography, why must the solvent level in the beaker be below the start line?", "o": [{"t": "So the sample does not dissolve into the solvent in the beaker", "c": 1, "f": ""}, {"t": "So the paper does not get wet", "c": 0, "f": ""}, {"t": "So the solvent moves more slowly", "c": 0, "f": ""}, {"t": "So the lid fits on the beaker", "c": 0, "f": ""}], "e": " If the spot is below the solvent surface it washes off the paper instead of moving up it."}, {"s": "Adapted from AQA Nov 2020 · 2F", "q": "Which two measurements are needed to calculate an R<sub>f</sub> value?", "o": [{"t": "Distance from the start line to the spot, and from the start line to the solvent front", "c": 1, "f": ""}, {"t": "Distance from the bottom of the paper to the spot, and to the solvent front", "c": 0, "f": "Measure from the start line, where the spot began."}, {"t": "Distance from the spot to the solvent front, and the length of the paper", "c": 0, "f": ""}, {"t": "The time taken and the distance moved by the solvent", "c": 0, "f": ""}], "e": " Both distances are measured from the start line."}], [{"s": "AQA Jun 2023 · 2H", "q": "A yellow dye has an R<sub>f</sub> value of 0.60. The water moved 12.0 cm. What distance did the yellow dye move?", "o": [{"t": "7.2 cm", "c": 1, "f": ""}, {"t": "20 cm", "c": 0, "f": "You divided. The dye cannot move further than the solvent."}, {"t": "0.05 cm", "c": 0, "f": "You divided the R<sub>f</sub> by the distance. Multiply."}, {"t": "11.4 cm", "c": 0, "f": "You subtracted. Multiply."}], "e": " Distance moved by dye = R<sub>f</sub> × distance moved by solvent = 0.60 × 12.0 = 7.2 cm."}, {"s": "AQA Nov 2020 · 2H", "q": "The R<sub>f</sub> value of a yellow dye is 0.60. The yellow dye moved 5.7 cm. Calculate the distance moved by the solvent.", "o": [{"t": "9.5 cm", "c": 1, "f": ""}, {"t": "3.4 cm", "c": 0, "f": "You multiplied. The solvent must move further than the dye."}, {"t": "0.11 cm", "c": 0, "f": "That is 0.60 ÷ 5.7. It is upside down."}, {"t": "6.3 cm", "c": 0, "f": ""}], "e": " Distance moved by solvent = distance moved by dye ÷ R<sub>f</sub> = 5.7 ÷ 0.60 = 9.5 cm."}, {"s": "AQA Nov 2020 · 2H", "q": "The R<sub>f</sub> value of a dye depends on the solubility of the dye in the solvent and the attraction of the dye to the paper. Which will definitely produce a smaller R<sub>f</sub> value if the solvent and paper are both changed?", "o": [{"t": "The dye is less soluble in the new solvent and more attracted to the new paper.", "c": 1, "f": ""}, {"t": "The dye is more soluble in the new solvent and less attracted to the new paper.", "c": 0, "f": "Both of these make the dye travel further, giving a bigger R<sub>f</sub>."}, {"t": "The dye is less soluble in the new solvent and less attracted to the new paper.", "c": 0, "f": "These two changes work against each other, so you can't be sure."}, {"t": "The dye is more soluble in the new solvent and more attracted to the new paper.", "c": 0, "f": "These two changes work against each other, so you can't be sure."}], "e": " Less soluble → carried less far by the solvent. More attracted → held back more by the paper. Both make the R<sub>f</sub> smaller."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "On a chromatogram the yellow and blue spots are very close together. Which change could increase the distance between the spots?", "o": [{"t": "Use a different solvent.", "c": 1, "f": ""}, {"t": "Dry the chromatogram more slowly.", "c": 0, "f": ""}, {"t": "Use a larger beaker.", "c": 0, "f": ""}, {"t": "Use a larger spot of green ink.", "c": 0, "f": "Bigger spots overlap more."}], "e": " The dyes will have different solubilities in a different solvent. Letting the solvent front travel further also works."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "A green ink contains more than two compounds, but only two spots are seen on its chromatogram. Suggest why.", "o": [{"t": "Some of the compounds are colourless, or have the same R<sub>f</sub> value.", "c": 1, "f": ""}, {"t": "The ink is a pure substance.", "c": 0, "f": ""}, {"t": "The paper was too short.", "c": 0, "f": ""}, {"t": "The compounds reacted with each other on the paper.", "c": 0, "f": ""}], "e": " Colourless compounds cannot be seen. Compounds with the same R<sub>f</sub> value in that solvent end up in the same spot."}, {"s": "Adapted from AQA Nov 2020 · 2H", "q": "Why do the manufacturers of an ink always use the same proportions of each dye?", "o": [{"t": "So the ink always has the same colour and properties", "c": 1, "f": ""}, {"t": "So the ink is a pure substance", "c": 0, "f": ""}, {"t": "So the dyes react completely", "c": 0, "f": ""}, {"t": "So the ink has a higher R<sub>f</sub> value", "c": 0, "f": ""}], "e": " The ink is a formulation. The quantities are measured carefully so that the product has the properties needed."}, {"s": "Adapted from AQA Jun 2023 · 2H", "q": "A red dye has an R<sub>f</sub> value of 0.40 on type A chromatography paper and 0.45 on type B paper, using the same solvent. Why are the values different?", "o": [{"t": "The dye is attracted by different amounts to the two types of paper.", "c": 1, "f": ""}, {"t": "The dye is more soluble in the solvent on type B paper.", "c": 0, "f": "The solvent is the same both times."}, {"t": "The solvent moved further on type B paper.", "c": 0, "f": ""}, {"t": "The red dye is impure.", "c": 0, "f": ""}], "e": " The paper is the stationary phase. The dye is less strongly attracted to type B paper, so it moves further up it."}, {"s": "Adapted from AQA Jun 2023 · 2H", "q": "Which of these is a mistake when setting up paper chromatography?", "o": [{"t": "The water level is above the start line.", "c": 1, "f": ""}, {"t": "The start line is drawn in pencil.", "c": 0, "f": "Pencil is correct, because it does not dissolve."}, {"t": "A lid is put on the beaker.", "c": 0, "f": "A lid is correct. It stops the solvent evaporating."}, {"t": "The paper is hung so that it just dips into the water.", "c": 0, "f": ""}], "e": " The spot would dissolve into the water in the beaker instead of travelling up the paper."}, {"s": "Adapted from AQA Jun 2022 · 2H", "q": "Bottled water is sold as “pure” water, but it contains dissolved sodium ions and chloride ions. What does the company mean by “pure”?", "o": [{"t": "Nothing has been added to the water.", "c": 1, "f": ""}, {"t": "The water contains only H<sub>2</sub>O molecules.", "c": 0, "f": "That is the chemical meaning. This water contains dissolved ions, so it is not chemically pure."}, {"t": "The water has a pH of exactly 7.", "c": 0, "f": ""}, {"t": "The water has been distilled.", "c": 0, "f": ""}], "e": " In everyday language, pure means natural, with nothing added. In chemistry, pure means a single element or compound."}, {"s": "New question", "q": "Pure benzoic acid melts at 122 °C. A student’s sample melts between 115 °C and 119 °C. What does this show?", "o": [{"t": "The sample is impure.", "c": 1, "f": ""}, {"t": "The sample is pure.", "c": 0, "f": "A pure sample would melt sharply at 122 °C."}, {"t": "The thermometer has a systematic error.", "c": 0, "f": ""}, {"t": "The sample is a different pure substance.", "c": 0, "f": ""}], "e": " It melts below 122 °C and over a range of temperatures, so it contains impurities."}], [{"s": "New question", "q": "On a chromatogram, the start line is 1.5 cm from the bottom of the paper. The centre of a spot is 6.1 cm from the bottom, and the solvent front is 11.5 cm from the bottom. Calculate the R<sub>f</sub> value of the spot.", "o": [{"t": "0.46", "c": 1, "f": ""}, {"t": "0.53", "c": 0, "f": "You measured both distances from the bottom of the paper. Measure from the start line."}, {"t": "0.61", "c": 0, "f": "You measured the spot from the bottom of the paper."}, {"t": "0.40", "c": 0, "f": "You measured the solvent from the bottom of the paper."}], "e": " Spot: 6.1 − 1.5 = 4.6 cm. Solvent: 11.5 − 1.5 = 10.0 cm. R<sub>f</sub> = 4.6 ÷ 10.0 = 0.46."}, {"s": "New question", "q": "A dye has an R<sub>f</sub> value of 0.45. On a chromatogram the solvent front is 8.4 cm above the start line. How far above the start line is the dye spot?", "o": [{"t": "3.8 cm", "c": 1, "f": ""}, {"t": "18.7 cm", "c": 0, "f": "You divided. The spot cannot be further than the solvent front."}, {"t": "4.6 cm", "c": 0, "f": "You multiplied by (1 − 0.45). That is the gap between the spot and the solvent front."}, {"t": "7.95 cm", "c": 0, "f": "You subtracted. Multiply."}], "e": " 0.45 × 8.4 = 3.78 ≈ 3.8 cm."}, {"s": "New question", "q": "A food colouring gives three spots, 2.4 cm, 5.6 cm and 7.2 cm from the start line. The solvent front is 8.0 cm from the start line.<table><tr><th>Dye</th><th>E102</th><th>E110</th><th>E122</th><th>E133</th></tr><tr><td>R<sub>f</sub> value in this solvent</td><td>0.30</td><td>0.70</td><td>0.45</td><td>0.90</td></tr></table>Which dyes are in the food colouring?", "o": [{"t": "E102, E110 and E133", "c": 1, "f": ""}, {"t": "E102, E122 and E133", "c": 0, "f": "No spot has an R<sub>f</sub> of 0.45 (that would be 3.6 cm)."}, {"t": "E110, E122 and E133", "c": 0, "f": ""}, {"t": "E102, E110 and E122", "c": 0, "f": ""}], "e": " 2.4 ÷ 8.0 = 0.30 (E102). 5.6 ÷ 8.0 = 0.70 (E110). 7.2 ÷ 8.0 = 0.90 (E133)."}, {"s": "New question", "q": "A student tests a gas three ways.<table><tr><th>Test</th><th>Result</th></tr><tr><td>Burning splint</td><td>Goes out, no pop</td></tr><tr><td>Glowing splint</td><td>Does not relight</td></tr><tr><td>Damp blue litmus paper</td><td>Turns red, then white</td></tr></table>What is the gas?", "o": [{"t": "Chlorine", "c": 1, "f": ""}, {"t": "Carbon dioxide", "c": 0, "f": "Carbon dioxide is acidic, so it could turn the litmus red, but it would not bleach it white."}, {"t": "Oxygen", "c": 0, "f": "Oxygen would relight the glowing splint."}, {"t": "Hydrogen", "c": 0, "f": "Hydrogen would give a squeaky pop."}], "e": " Chlorine is acidic in water, so the paper turns red first. Then it is bleached white."}, {"s": "New question", "q": "An ink gives one spot when water is the solvent and three spots when ethanol is the solvent. What can you conclude?", "o": [{"t": "The ink contains at least three substances.", "c": 1, "f": ""}, {"t": "The ink is pure, because it gave one spot in water.", "c": 0, "f": "One spot in one solvent is not proof of purity. The substances may not separate in that solvent."}, {"t": "The ink contains exactly four substances.", "c": 0, "f": ""}, {"t": "The ink reacts with ethanol.", "c": 0, "f": ""}], "e": " Three spots means at least three substances. They had the same R<sub>f</sub> value in water, or did not all dissolve."}, {"s": "New question", "q": "A tablet is a formulation. One tablet has a mass of 0.50 g and contains 300 mg of the active drug. What is the percentage by mass of the active drug?", "o": [{"t": "60%", "c": 1, "f": ""}, {"t": "0.6%", "c": 0, "f": "You did not multiply by 100."}, {"t": "167%", "c": 0, "f": "That is upside down. A percentage of a whole cannot be more than 100."}, {"t": "600%", "c": 0, "f": "Convert mg to g first: 300 mg = 0.300 g."}], "e": " 300 mg = 0.300 g. 0.300 ÷ 0.50 × 100 = 60%."}, {"s": "New question", "q": "A red dye has an R<sub>f</sub> value of 0.40 and a yellow dye has an R<sub>f</sub> value of 0.55. How far apart are the two spots when the solvent has moved 12.0 cm?", "o": [{"t": "1.8 cm", "c": 1, "f": ""}, {"t": "0.15 cm", "c": 0, "f": "That is the difference in R<sub>f</sub> values. Multiply by the distance moved by the solvent."}, {"t": "11.4 cm", "c": 0, "f": "Multiply each R<sub>f</sub> by 12.0, then find the difference."}, {"t": "6.6 cm", "c": 0, "f": "That is how far the yellow dye moved."}], "e": " Red: 0.40 × 12.0 = 4.8 cm. Yellow: 0.55 × 12.0 = 6.6 cm. 6.6 − 4.8 = 1.8 cm."}, {"s": "New question", "q": "Salt is dissolved in pure water. How does this change the boiling point?", "o": [{"t": "It boils above 100 °C and over a range of temperatures.", "c": 1, "f": ""}, {"t": "It boils below 100 °C and over a range of temperatures.", "c": 0, "f": "Impurities lower the melting point but raise the boiling point."}, {"t": "It still boils at exactly 100 °C.", "c": 0, "f": ""}, {"t": "It boils above 100 °C at one exact temperature.", "c": 0, "f": ""}], "e": " The salt water is a mixture. Mixtures do not have sharp melting or boiling points."}, {"s": "New question", "q": "A substance is tested using chromatography. Its spot stays on the start line. What does this show?", "o": [{"t": "The substance is insoluble in that solvent.", "c": 1, "f": ""}, {"t": "The substance is pure.", "c": 0, "f": "It has not moved, so you can't tell whether it would separate."}, {"t": "The substance has an R<sub>f</sub> value of 1.", "c": 0, "f": ""}, {"t": "The solvent did not reach the top of the paper.", "c": 0, "f": ""}], "e": " It has an R<sub>f</sub> value of 0. Try a different solvent."}, {"s": "New question", "q": "A student calculates an R<sub>f</sub> value of 1.25. What mistake has the student made?", "o": [{"t": "Divided the distance moved by the solvent by the distance moved by the spot", "c": 1, "f": ""}, {"t": "Measured both distances from the bottom of the paper", "c": 0, "f": ""}, {"t": "Used a ruler with a zero error", "c": 0, "f": ""}, {"t": "Let the solvent run to the top of the paper", "c": 0, "f": ""}], "e": " An R<sub>f</sub> value must be less than 1 because the spot cannot travel further than the solvent. 1.25 is the fraction upside down (the correct value is 0.80)."}]];
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem("mcq-"+TOPIC) || "{}"); } catch(e) { store = {}; }
+function save(){ try { localStorage.setItem("mcq-"+TOPIC, JSON.stringify(store)); } catch(e) {} }
+
+const orders = DATA.map(set => set.map(q => shuffle(q.o.map((_,i)=>i))));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+let cur = 0;
+const tabs = document.getElementById("tabs"), main = document.getElementById("main");
+
+function levelScore(l){
+  const ans = store[l] || {}; let s=0, n=0;
+  DATA[l].forEach((q,i)=>{ if(ans[i]!==undefined){ n++; if(q.o[ans[i]].c) s++; } });
+  return {s,n};
+}
+function drawTabs(){
+  tabs.innerHTML = "";
+  LEVELS.forEach((L,l)=>{
+    const b = document.createElement("button");
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", l===cur);
+    b.style.setProperty("--c", L.col);
+    const {s,n} = levelScore(l);
+    b.innerHTML = `<span class="sc">${n? s+"/10":""}</span><span class="lv">${L.name}</span><span class="tier">${L.tier}</span>`;
+    b.onclick = ()=>{ cur=l; render(); window.scrollTo({top:0}); };
+    tabs.appendChild(b);
+  });
+}
+function render(){
+  const L = LEVELS[cur]; document.body.style.setProperty("--c", L.col);
+  drawTabs();
+  const ans = store[cur] || {};
+  let h = `<div class="intro"><b>${L.name} · ${L.tier}.</b> ${L.intro} Your first click counts.</div>`;
+  DATA[cur].forEach((q,i)=>{
+    h += `<div class="q" id="q${i}"><div class="qhead"><span class="qn">Q${i+1}</span><span class="src">${q.s}</span></div><div class="stem">${q.q}</div><div class="opts">`;
+    orders[cur][i].forEach((oi,k)=>{
+      const o = q.o[oi]; let cls="";
+      if(ans[i]!==undefined){ if(o.c) cls="right"; else if(ans[i]===oi) cls="wrong"; }
+      h += `<button class="opt ${cls}" data-q="${i}" data-o="${oi}" ${ans[i]!==undefined?"disabled":""}><span class="let">${"ABCD"[k]}</span><span>${o.t}</span></button>`;
+    });
+    h += `</div><div class="fb" id="fb${i}"></div></div>`;
+  });
+  h += `<div class="done" id="done"></div>`;
+  main.innerHTML = h;
+  main.querySelectorAll(".opt").forEach(b=> b.onclick = ()=> choose(+b.dataset.q, +b.dataset.o));
+  DATA[cur].forEach((q,i)=>{ if(ans[i]!==undefined) showFb(i, ans[i]); });
+  update();
+}
+function choose(i, oi){
+  store[cur] = store[cur] || {};
+  if(store[cur][i]!==undefined) return;
+  store[cur][i] = oi; save();
+  const box = document.getElementById("q"+i);
+  box.querySelectorAll(".opt").forEach(b=>{
+    b.disabled = true; const o = DATA[cur][i].o[+b.dataset.o];
+    if(o.c) b.classList.add("right"); else if(+b.dataset.o===oi) b.classList.add("wrong");
+  });
+  showFb(i, oi); update(); drawTabs();
+}
+function showFb(i, oi){
+  const q = DATA[cur][i], o = q.o[oi], fb = document.getElementById("fb"+i);
+  const right = q.o.find(x=>x.c);
+  fb.className = "fb show " + (o.c ? "ok" : "no");
+  fb.innerHTML = o.c
+    ? `<b>Correct.</b>${q.e}`
+    : `<b>Not quite – the answer is: ${right.t}</b>${o.f ? o.f+" " : ""}${q.e}`;
+}
+function update(){
+  const {s,n} = levelScore(cur);
+  document.getElementById("score").textContent = `${s} / 10`;
+  document.getElementById("answered").textContent = `${n} answered`;
+  document.getElementById("prog").style.width = (n*10)+"%";
+  const done = document.getElementById("done");
+  if(n===10){
+    const ans = store[cur]; const wrong = DATA[cur].map((q,i)=>({q,i})).filter(x=>!x.q.o[ans[x.i]].c);
+    let h = `<h2>${LEVELS[cur].name} done: ${s} / 10</h2>`;
+    if(!wrong.length){ h += `<p>Full marks. ${cur<3 ? "Try "+LEVELS[cur+1].name+" next." : "Excellent work."}</p>`; }
+    else {
+      h += `<p>Copy these into your fix-it table: write the question in column 1, leave column 2 blank to answer next time, and copy the correct answer into column 3.</p>
+      <table class="fix"><tr><th>Question</th><th>My answer next time</th><th>Correct answer</th></tr>`;
+      wrong.forEach(x=>{ h += `<tr><td>${x.q.q.replace(/<table[\s\S]*?<\/table>/g," [see table] ")}</td><td></td><td>${x.q.o.find(o=>o.c).t}</td></tr>`; });
+      h += `</table>`;
+    }
+    done.innerHTML = h; done.classList.add("show");
+  } else done.classList.remove("show");
+}
+document.getElementById("reset").onclick = ()=>{
+  delete store[cur]; save(); orders[cur] = DATA[cur].map(q=>shuffle(q.o.map((_,i)=>i))); render();
+};
+render();
+</script>
+</body>
+</html>
